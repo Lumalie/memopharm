@@ -2429,7 +2429,8 @@ html{font-size:17px}
 #exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .explore-tree-children{border-left:0!important;border-inline-start:0!important;box-shadow:none!important}
 #exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .memo-v173-leaf>.explore-tree-line{border:0!important;box-shadow:none!important}
 #exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .memo-v173-leaf{border:0!important;box-shadow:none!important}
-</style></head>
+</style><style id="memo-v178-directory">#exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .explore-tree-children{padding-left:14px!important}</style>
+</head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -2802,7 +2803,7 @@ async function loadCloudMeds(){
    if(params.get("edition")==="1"&&admin&&meds.some(m=>m.id===requestedId)){
     renderEditor(requestedId);
    }else{
-    renderDetail(params.get("rubrique"),params.has("presentation")?Number(params.get("presentation")):null);
+    renderDetail(params.get("rubrique"),params.has("presentation")?Number(params.get("presentation")):null,params.get("dosage"));
    }
   }
  }
@@ -3206,7 +3207,7 @@ function openMedication(id,presentationIndex=null,sectionId=null){
  const variantTarget=actualRequested&&isVariantFiche(actualRequested)?actualRequested:null;
  const parentTarget=variantTarget?meds.find(x=>String(x.id)===String(moleculeParentId(variantTarget))&&isMolecule(x)):null;
  if(parentTarget){
-  id=parentTarget.id;presentationIndex=null;/* conserver la rubrique de la variante */
+  id=parentTarget.id;/* conserver la présentation et la rubrique de la variante */
   // Le clic sur une variante est une nouvelle sélection, et non une restauration d'onglet.
   memoRememberActiveVariant(parentTarget.id,variantTarget.id);
  }
@@ -3222,7 +3223,7 @@ function openMedication(id,presentationIndex=null,sectionId=null){
  showView("home");openedSearchFiche=true;renderFilters();renderResults();
  $("searchSuggestions").classList.add("hidden");
  renderDetail(sectionId,presentationIndex,variantTarget?.id||null);
- if(!sectionId&&presentationIndex===null){
+ if(!sectionId&&(presentationIndex===null||variantTarget)){
   viewScrollPositions.home=0;
   if(variantTarget&&parentTarget){
    const focusPresentations=()=>{
@@ -3746,8 +3747,7 @@ function renderExplorerSearchResults(entries,filtered,searchMatches,query,classS
     toast("CIP copié : "+value);
    }catch(err){toast("Copie impossible : sélectionne le CIP manuellement.");}
   });
-  host.querySelectorAll('.explore-tree-line').forEach(line=>{const toggle=line.querySelector('[data-tree-toggle]');if(toggle){line.classList.add('memo-v172-toggle-line');line.addEventListener('click',e=>{if(!e.target.closest('button,a'))toggle.click()});}});
- $("exploreCards").querySelectorAll("[data-open-med]").forEach(b=>{b.onclick=e=>openExplorerResult(e,b,b.dataset.hitPres===""?null:Number(b.dataset.hitPres),b.dataset.hitSection||null);b.onauxclick=e=>{if(e.button===1)openExplorerResult({...e,ctrlKey:true},b,b.dataset.hitPres===""?null:Number(b.dataset.hitPres),b.dataset.hitSection||null)}});
+ $("exploreCards").querySelectorAll("[data-open-med]").forEach(b=>{b.onclick=e=>openExplorerResult(e,b,b.dataset.hitPres==null||b.dataset.hitPres===""?null:Number(b.dataset.hitPres),b.dataset.hitSection||null);b.onauxclick=e=>{if(e.button===1)openExplorerResult({...e,ctrlKey:true},b,b.dataset.hitPres==null||b.dataset.hitPres===""?null:Number(b.dataset.hitPres),b.dataset.hitSection||null)}});
   $("exploreCards").querySelectorAll(".explore-preview-link").forEach(b=>b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openExplorerResult(e,b,null,b.dataset.hitSection||null)}});
   return;
 }
@@ -4272,7 +4272,7 @@ function restoreHistoryPage(state=history.state){
  if(med){
   showView("home");
   if(params.get("edition")==="1"&&admin){renderEditor(med.id);return}
-  renderDetail(params.get("rubrique"),params.has("presentation")?Number(params.get("presentation")):null);
+  renderDetail(params.get("rubrique"),params.has("presentation")?Number(params.get("presentation")):null,params.get("dosage"));
  }else{
   showView(location.hash==="#explorer"?"explore":location.hash==="#sources"?"sources":location.hash==="#equivalences"?"equiv":location.hash==="#excipients"?"exc":"home");
   if(location.hash==="#explorer"&&state?.memopharmExplorerFilter)memoApplyExplorerFilter(state.memopharmExplorerFilter);
@@ -5127,6 +5127,11 @@ function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDo
     memoSetViewChoice(previousDose,{presentation:previousSelect.value});
    }
    panel.dataset.memoActiveCommercialDose=String(child.id);
+   if(targetPresentationIndex!==null&&Number.isInteger(targetPresentationIndex)&&String(child.id)===String(targetDosageId||new URL(location.href).searchParams.get("dosage"))){
+    const raw=memoV44Options(child).find(x=>x.key===targetPresentationIndex+":0");
+    if(raw)memoSetViewChoice(child.id,{presentation:raw.key});
+    targetPresentationIndex=null;
+   }
    memoV67Refresh(child,memoV116CommercialChosen(child)?.p||null,m);
    const childSections=(child.sections||[]).filter(x=>x.enabled!==false&&!isDocumentationSection(x)&&String(x.content||" ").trim()).map(x=>resolveSharedSection(child,x));
    // Toutes les rubriques actives propres à la présentation sont visibles,
@@ -5217,7 +5222,7 @@ function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDo
  if(admin&&$("deleteFicheBtn"))$("deleteFicheBtn").onclick=()=>deleteMed(m.id);
  if(isSpecialiteFiche(m)){
   if(!isSpecialiteFiche(m))memoV85WireSpecialty(m,targetPresentationIndex);
-  else if(targetPresentationIndex!==null)requestAnimationFrame(()=>document.getElementById("presentations-details")?.scrollIntoView({behavior:"smooth",block:"start"}));
+  else if(targetPresentationIndex!==null)requestAnimationFrame(()=>{const d=document.getElementById("presentations-details");if(d){d.open=true;const row=d.querySelectorAll(".memo-v90-commercial")[targetPresentationIndex];(row||d).scrollIntoView({behavior:"smooth",block:"start"});}});
   $("detail").querySelectorAll("[data-v85-expand]").forEach(btn=>btn.addEventListener("click",()=>{
    const expand=btn.dataset.v85Expand==="all";
    $("detail").querySelectorAll(".memo-v85-specialty-rubrics .memo-v74-rubric").forEach(d=>d.open=expand);
