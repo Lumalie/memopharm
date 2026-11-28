@@ -2449,7 +2449,13 @@ html{font-size:17px}
 .memo-repro-tip-note ul{list-style:disc outside}.memo-repro-tip-note ol{list-style:decimal outside}
 .memo-repro-tip-note li{margin:.15em 0;white-space:normal}
 </style>
-</head>
+<style>/* V185 : listes hiérarchisées */
+:is(.memo-rich-editor,.section,.memo-repro-tip-note,.memo-reconstitution-public,[data-exc-edit],.documentation-source) li > :is(ul,ol){margin:.15em 0;padding-left:1.5em}
+:is(.memo-rich-editor,.section,.memo-repro-tip-note,.memo-reconstitution-public,[data-exc-edit],.documentation-source) ul{list-style-type:disc}
+:is(.memo-rich-editor,.section,.memo-repro-tip-note,.memo-reconstitution-public,[data-exc-edit],.documentation-source) ul ul{list-style-type:circle}
+:is(.memo-rich-editor,.section,.memo-repro-tip-note,.memo-reconstitution-public,[data-exc-edit],.documentation-source) ul ul ul{list-style-type:square}
+:is(.memo-rich-editor,.section,.memo-repro-tip-note,.memo-reconstitution-public,[data-exc-edit],.documentation-source) ul ul ul ul{list-style-type:disc}
+</style></head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -6034,6 +6040,7 @@ function memoWirePresentationExcipientRich(root){
   document.addEventListener('pointerdown',e=>{if(!wrap.contains(e.target))toolbar.classList.remove('memo-exc-toolbar-visible')});
   const sync=()=>{storage.value=memoRichSerialize(area);storage.dispatchEvent(new Event('input',{bubbles:true}))};
   area.addEventListener('input',sync);
+  memoListKeys(area,sync,()=>requestAnimationFrame(positionToolbar));
   wrap.querySelectorAll('[data-exc-format]').forEach(btn=>{
    btn.addEventListener('mousedown',e=>e.preventDefault());
    btn.addEventListener('click',()=>{
@@ -6330,15 +6337,20 @@ function memoInlineNew(){
  return {rows:3,cols:3,cells:Array.from({length:9},(_,i)=>({r:Math.floor(i/3),c:i%3,rs:1,cs:1,text:""}))};
 }
 function richText(raw){
- const lines=String(raw||'').split('\n');let html='',list=null;
- const close=()=>{if(list){html+=`</${list}>`;list=null}};
+ const lines=String(raw||'').split('\n');let html='',stack=[];
+ const pop=()=>{const k=stack.pop();html+=`</li></${k}>`};
+ const close=()=>{while(stack.length)pop()};
  for(const line of lines){
   const embedded=line.match(/^\[\[memo-inline-table:([^\]]+)\]\]$/);
   if(embedded){close();html+=memoInlineHtml(memoInlineDecode(embedded[1]));continue}
-  const bullet=line.match(/^\s*[-•] (.*)$/),number=line.match(/^\s*\d+\. (.*)$/);
-  const kind=bullet?'ul':number?'ol':null;
-  if(kind){if(list!==kind){close();html+=`<${kind}>`;list=kind}html+=`<li>${richInline((bullet||number)[1])}</li>`}
-  else{close();html+=`<p>${richInline(line)||'&nbsp;'}</p>`}
+  const m=line.match(/^([ \t]*)([-•]|\d+\.) (.*)$/);
+  if(!m){close();html+=`<p>${richInline(line)||'&nbsp;'}</p>`;continue}
+  const kind=/^\d/.test(m[2])?'ol':'ul';
+  const depth=Math.min(stack.length+1,1+Math.floor(m[1].replace(/\t/g,'  ').length/2));
+  while(stack.length>depth)pop();
+  if(stack.length===depth){if(stack[depth-1]===kind)html+='</li><li>';else{pop();html+=`<${kind}><li>`;stack.push(kind)}}
+  else{html+=`<${kind}><li>`;stack.push(kind)}
+  html+=richInline(m[3]);
  }
  close();return html;
 }
@@ -6390,7 +6402,13 @@ function memoRichSerialize(root,inlineOnly=false){
    const table=node.querySelector('table.memo-inline-table');
    if(table)blocks.push(memoInlineToken(memoInlineRead(table)));
   }else if(tag==='ul'||tag==='ol'){
-   [...node.children].filter(el=>el.tagName.toLowerCase()==='li').forEach((li,i)=>blocks.push((tag==='ul'?'- ':(i+1)+'. ')+[...li.childNodes].map(inline).join('')));
+   const listVisit=(list,depth)=>{
+    [...list.children].filter(el=>el.tagName==='LI').forEach((li,i)=>{
+     const children=[...li.childNodes];
+     blocks.push('  '.repeat(depth)+(list.tagName==='UL'?'- ':(i+1)+'. ')+children.filter(n=>!['UL','OL'].includes(n.tagName)).map(inline).join(''));
+     children.filter(n=>['UL','OL'].includes(n.tagName)).forEach(n=>listVisit(n,depth+1));
+    });
+   };listVisit(node,0);
   }else if(['div','p','h1','h2','h3','blockquote'].includes(tag)){
    if(node.querySelector('.memo-inline-table-wrap')){
     [...node.childNodes].forEach(child=>visit(child));
@@ -6404,6 +6422,17 @@ function memoRichSerialize(root,inlineOnly=false){
  };
  [...root.childNodes].forEach(visit);
  return blocks.join('\n').replace(/\n{3,}/g,'\n\n').trim();
+}
+function memoListSelection(editor){
+ const sel=window.getSelection();if(!sel?.rangeCount||!editor.contains(sel.anchorNode)||!editor.contains(sel.focusNode))return false;
+ const li=n=>(n.nodeType===1?n:n.parentElement)?.closest('li');
+ return !!(li(sel.anchorNode)&&li(sel.focusNode)&&editor.contains(li(sel.anchorNode))&&editor.contains(li(sel.focusNode)));
+}
+function memoListKeys(editor,sync,after){
+ editor.addEventListener('keydown',e=>{
+  if(e.key!=='Tab'||e.ctrlKey||e.metaKey||e.altKey||!memoListSelection(editor))return;
+  e.preventDefault();document.execCommand(e.shiftKey?'outdent':'indent',false,null);sync();after?.();
+ });
 }
 function wireTextFormatting(){
  document.querySelectorAll('#editor .section-editor, #editor .memo-v16-section, #editor .memo-preparation-rich, #editor .memo-repro-rich').forEach(card=>{
@@ -6701,7 +6730,9 @@ function wireTextFormatting(){
   const restore=()=>{editor.focus();if(savedRange){const sel=window.getSelection();sel.removeAllRanges();sel.addRange(savedRange)}};
   const apply=(mode)=>{
    restore();
-   const sel=window.getSelection();if(!sel||sel.isCollapsed)return;
+   const sel=window.getSelection();if(!sel)return;
+   if(mode==='indent'||mode==='outdent'){if(memoListSelection(editor))document.execCommand(mode,false,null);sync();remember();requestAnimationFrame(positionBubble);return}
+   if(sel.isCollapsed)return;
    if(mode==='reset')document.execCommand('removeFormat',false,null);
    else if(mode==='bold'||mode==='italic'||mode==='underline')document.execCommand(mode,false,null);
    else if(mode==='bullets'||mode==='numbers')document.execCommand(mode==='bullets'?'insertUnorderedList':'insertOrderedList',false,null);
@@ -6736,7 +6767,10 @@ function wireTextFormatting(){
     sync();bubble.hidden=true;
    });
   });
-  bubble.querySelectorAll('[data-format]').forEach(btn=>btn.addEventListener('click',()=>apply(btn.dataset.format)));
+  const listButton=bubble.querySelector('[data-format="numbers"]')||bubble.querySelector('[data-format="bullets"]');
+  if(listButton){listButton.insertAdjacentHTML('afterend','<button type="button" data-format="outdent" title="Diminuer le retrait (Maj + Tab)" aria-label="Diminuer le retrait">⇤</button><button type="button" data-format="indent" title="Augmenter le retrait (Tab)" aria-label="Augmenter le retrait">⇥</button>');}
+  bubble.querySelectorAll('[data-format]').forEach(btn=>{if(['indent','outdent'].includes(btn.dataset.format))btn.addEventListener('mousedown',e=>e.preventDefault());btn.addEventListener('click',()=>apply(btn.dataset.format))});
+  memoListKeys(editor,sync,()=>{remember();requestAnimationFrame(positionBubble)});
   for(const [attr,prefix] of [['data-text-color','color:'],['data-format-align','align:'],['data-format-size','size:']]){
    const select=bubble.querySelector(`[${attr}]`);
    select.addEventListener('mousedown',remember);
@@ -6771,7 +6805,7 @@ function wireTextFormatting(){
  });
 }
 function renderPrioritySection(s,targetSectionId=null){
- if(String(s.content||"").includes(MEMO_INLINE_TABLE))return renderSection(s,targetSectionId);
+ if(String(s.content||"").includes(MEMO_INLINE_TABLE)||/^ {2,}(?:[-•]|\d+\.) /m.test(String(s.content||"")))return renderSection(s,targetSectionId);
  const lines=String(s.content||"").split("\n").map(x=>x.trim()).filter(Boolean);
  const items=lines.map(line=>line.replace(/^\s*(?:[•●◦▪\-*]|\d+[.)])\s*/,"")).filter(Boolean);
  const plainCard=s.id==="alerte-delivrance"||s.id==="conseils-comptoir";
