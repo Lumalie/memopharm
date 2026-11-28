@@ -2430,6 +2430,7 @@ html{font-size:17px}
 #exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .memo-v173-leaf>.explore-tree-line{border:0!important;box-shadow:none!important}
 #exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .memo-v173-leaf{border:0!important;box-shadow:none!important}
 </style><style id="memo-v178-directory">#exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .explore-tree-children{padding-left:14px!important}</style>
+<style>#exploreCards .memo-v180-tools{display:flex;justify-content:flex-end;gap:8px;margin:0 0 10px}#exploreCards .memo-v180-tools button{width:auto;background:transparent;color:#34684e;border:1px solid #dce7df;border-radius:8px;padding:5px 10px;box-shadow:none;font-size:.85rem;cursor:pointer}#exploreCards .memo-v180-tools button:hover{background:#edf4ee}</style>
 </head>
 <body>
 <header><div class="wrap">
@@ -3445,8 +3446,19 @@ function explorerSectionHasContent(sec){
  if(sec.type==='table')return memoTableModel(sec.content||'').cells.some(c=>meaningful(c.text));
  return meaningful(sec.content);
 }
+// V180 — Normalisation des unités, uniquement dans Explorer.
+function memoV180DoseNorm(value){
+ const units={gramme:'g',grammes:'g',milligramme:'mg',milligrammes:'mg',microgramme:'mcg',microgrammes:'mcg',ug:'mcg','µg':'mcg','μg':'mcg',millilitre:'ml',millilitres:'ml',litre:'l',litres:'l',kilogramme:'kg',kilogrammes:'kg',nanogramme:'ng',nanogrammes:'ng',unite:'ui',unites:'ui','unite internationale':'ui','unites internationales':'ui'};
+ return norm(value).replace(/(\d+(?:[.,]\d+)?)\s*(unites? internationales?|microgrammes?|milligrammes?|nanogrammes?|kilogrammes?|grammes?|millilitres?|litres?|mcg|[µμu]g|mg|ng|kg|ml|ui|g|l|%)(?![a-z])/g,(_,n,u)=>n.replace(',','.')+(units[u]||u));
+}
+function memoV180TokenMatch(text,token){
+ const t=memoV180DoseNorm(token),hay=memoV180DoseNorm(text);
+ if(/^\d+(?:\.\d+)?(?:mcg|mg|ng|kg|ml|ui|g|l|%)$/.test(t))return new RegExp('(?:^|[^0-9.,])'+t.replace('.','\\.')+'(?![a-z0-9])').test(hay);
+ return memoSearchTokenMatch(hay,t);
+}
+function memoV180QueryReady(q){return q.trim().length>=3||/^\d+(?:g|l|%)$/.test(memoV180DoseNorm(q.trim()));}
 function explorerSearchMatches(query){
- const tokens=norm(query).trim().split(/\s+/).filter(Boolean);
+ const tokens=memoV180DoseNorm(query).trim().split(/\s+/).filter(Boolean);
  if(!tokens.length)return [];
  const entries=publicMeds(),byId=new Map(entries.map(m=>[String(m.id),m]));
  const output=[];
@@ -3460,7 +3472,7 @@ function explorerSearchMatches(query){
  };
  const sectionTokens=tokens.filter(t=>vocabulary.some(sec=>sectionLabelMatch(sec,t))).filter(t=>t!=='prise'||!tokens.some(other=>other!==t&&vocabulary.some(sec=>sec.id==='oubli'&&sectionLabelMatch(sec,other))));
  const sectionFields=m=>(m.sections||[]).filter(x=>x.enabled!==false&&!isDocumentationSection(x)).map(x=>resolveSharedSection(m,x)).filter(explorerSectionHasContent);
- const sectionMatch=(section,t)=>memoSearchTokenMatch([section.id,section.title,section.content].join(' '),t)||
+ const sectionMatch=(section,t)=>memoV180TokenMatch([section.id,section.title,section.content].join(' '),t)||
   (['poso','posologie'].includes(t)&&norm(section.id+' '+section.title).includes('posologie'));
  for(const m of entries){
   const parent=isVariantFiche(m)?byId.get(String(moleculeParentId(m))):null;
@@ -3473,31 +3485,31 @@ function explorerSearchMatches(query){
   const presentations=specialtyItems(m);
   const presHay=x=>[x.name,x.p.dosage,x.p.form,x.p.lab,x.p.cip,x.p.cis,x.p.pack,x.p.description,x.p.marking,
    ...cipConditionnements(x.p).flatMap(c=>[c.cip,c.pack])].join(' ');
-  const shared=t=>memoSearchTokenMatch(core,t)||sections.some(sec=>sectionMatch(sec,t));
-  const self=t=>shared(t)||memoSearchTokenMatch(own,t)||memoSearchTokenMatch(sectionHay,t);
+  const shared=t=>memoV180TokenMatch(core,t)||sections.some(sec=>sectionMatch(sec,t));
+  const self=t=>shared(t)||memoV180TokenMatch(own,t)||memoV180TokenMatch(sectionHay,t);
   const variantIdentity=[...family.flatMap(x=>[x.name,x.dci,x.parent_dci,x.aliases,...(x.sections||[]).flatMap(sec=>sec.princepsNames||[])]),m.dosage,m.form,m.sections?.[0]?.dciForm,ingredientTitleDose(m)].filter(Boolean).join(' ');
-  const matchingPres=presentations.filter(x=>tokens.every(t=>shared(t)||(isVariantFiche(m)&&memoSearchTokenMatch(variantIdentity,t))||memoSearchTokenMatch(presHay(x),t)));
+  const matchingPres=presentations.filter(x=>tokens.every(t=>shared(t)||(isVariantFiche(m)&&memoV180TokenMatch(variantIdentity,t))||memoV180TokenMatch(presHay(x),t)));
   const selfMatches=tokens.every(self);
   const identity=[...family.flatMap(x=>[x.name,x.dci,x.parent_dci,x.aliases,...(x.sections||[]).flatMap(sec=>sec.princepsNames||[])]),m.dosage,m.form,ingredientTitleDose(m)].filter(Boolean).join(' ');
   const identityTokens=tokens.filter(t=>!sectionTokens.includes(t)&&!(t==='prise'&&sectionTokens.some(other=>sectionLabelMatch({id:'oubli',title:'En cas d’oubli de prise'},other))));
-  const directFor=(x=null)=>identityTokens.length>0&&identityTokens.every(t=>memoSearchTokenMatch(identity+(x?' '+[x.name,x.p.dosage,x.p.form,x.p.lab,x.p.cip,x.p.cis].join(' '):''),t));
+  const directFor=(x=null)=>identityTokens.length>0&&identityTokens.every(t=>memoV180TokenMatch(identity+(x?' '+[x.name,x.p.dosage,x.p.form,x.p.lab,x.p.cip,x.p.cis].join(' '):''),t));
   if(!selfMatches&&!matchingPres.length)continue;
   // Préférer la rubrique correspondant à la requête, sans masquer la fiche.
   // V161 : une demande explicite de rubrique prime sur une mention dans le texte.
   const hasContent=explorerSectionHasContent;
   const wantsSection=sectionTokens.length>0;
-  const candidates=sections.filter(sec=>hasContent(sec)&&tokens.some(t=>sectionMatch(sec,t)&&!memoSearchTokenMatch(own,t)));
+  const candidates=sections.filter(sec=>hasContent(sec)&&tokens.some(t=>sectionMatch(sec,t)&&!memoV180TokenMatch(own,t)));
   let section=wantsSection?sections.find(sec=>hasContent(sec)&&sectionTokens.every(t=>sectionLabelMatch(sec,t)))||null:candidates[0]||null;
   if(wantsSection&&!section)continue;
   const identityNames=x=>[x.name,x.dci,x.parent_dci,x.aliases,...(x.sections||[]).flatMap(sec=>sec.princepsNames||[])].filter(Boolean).join(' ');
   const parentIdentity=parent?identityNames(parent):'';
   const requested=identityTokens;
-  const generalFamily=parent&&requested.length&&requested.every(t=>memoSearchTokenMatch(parentIdentity,t));
-  const ownSpecific=parent&&section&&hasContent(section)&&!section.sharedError&&!(parent.sections||[]).some(ps=>norm(ps.id)===norm(section.id)&&String(resolveSharedSection(parent,ps).content||'').trim()===String(section.content||'').trim())&&(wantsSection||requested.some(t=>!memoSearchTokenMatch(parentIdentity,t)&&sectionMatch(section,t)));
+  const generalFamily=parent&&requested.length&&requested.every(t=>memoV180TokenMatch(parentIdentity,t));
+  const ownSpecific=parent&&section&&hasContent(section)&&!section.sharedError&&!(parent.sections||[]).some(ps=>norm(ps.id)===norm(section.id)&&String(resolveSharedSection(parent,ps).content||'').trim()===String(section.content||'').trim())&&(wantsSection||requested.some(t=>!memoV180TokenMatch(parentIdentity,t)&&sectionMatch(section,t)));
   if(generalFamily&&!ownSpecific)continue;
   const directIdentity=directFor()||matchingPres.some(x=>directFor(x));
   if(directIdentity&&!wantsSection&&!isGroup(m)){
-   const explicit=sections.find(sec=>hasContent(sec)&&tokens.some(t=>t.length>=3&&!memoSearchTokenMatch(identity,t)&&norm(sec.title).includes(t)));
+   const explicit=sections.find(sec=>hasContent(sec)&&tokens.some(t=>t.length>=3&&!memoV180TokenMatch(identity,t)&&norm(sec.title).includes(t)));
    section=explicit||sections.find(sec=>hasContent(sec)&&(sec.id==='coup-oeil'||/en un coup d[’' ]oeil/.test(norm(sec.title))))||null;
   }
   if(selfMatches)output.push({med:m,section,presentation:null,direct:directFor()});
@@ -3862,7 +3874,7 @@ function explorerBuildViewModel(){
  indSel.value=indications.includes(oldInd)?oldInd:"";
  formSel.value=forms.includes(oldForm)?oldForm:"";
  const query=$("exploreSearch").value.trim();
- const searchMatches=query?explorerSearchMatches(query):[];
+ const searchMatches=query&&memoV180QueryReady(query)?explorerSearchMatches(query):[];
  const matchingIds=query?new Set(searchMatches.map(x=>x.med.id)):null;
  const filtered=entries.filter(m=>(!$("exploreBadge").value||memoBadgeMatches(m,$("exploreBadge").value))&&(!matchingIds||matchingIds.has(m.id))&&(!classSel.value||explorerClasses(m).includes(classSel.value))&&(!indSel.value||indicationTags(m).includes(indSel.value))&&(!formSel.value||medicationForms(m).includes(formSel.value)));
  return {entries,filtered,query,searchMatches,classSel,indSel,formSel};
@@ -3907,10 +3919,18 @@ function renderExplorer(){
  $("memoThemeIntro").classList.add("hidden");
  if(!query&&$("exploreBadge").value&&memoRenderThemeList(filtered,$("exploreBadge").value))return;
  if(query){
+  if(!memoV180QueryReady(query)){cards.innerHTML='<div class="memo-explorer-empty-results">Saisissez au moins 3 caractères pour lancer la recherche.</div>';$('exploreSearchCount').textContent='';return;}
   renderExplorerSearchResults(entries,filtered,searchMatches,query,classSel,indSel);
   cards.querySelectorAll("details[data-variant-id],details[data-section-state]").forEach(d=>{if(memoV170DisclosureStates.has(d.dataset.variantId||d.dataset.sectionState))d.open=memoV170DisclosureStates.get(d.dataset.variantId||d.dataset.sectionState);});
   cards.querySelectorAll(".memo-v171-section summary button").forEach(b=>b.addEventListener("click",e=>e.preventDefault()));
   memoV162Highlight(cards,query);memoV162Highlight(sidebar,query);
+  if(searchMatches.some(h=>filtered.some(m=>m.id===h.med.id))){
+   const toolbar=document.createElement('div');toolbar.className='memo-v180-tools';
+   toolbar.innerHTML='<button type="button">Tout déplier</button><button type="button">Tout replier</button>';
+   cards.prepend(toolbar);
+   const setAll=open=>{cards.querySelectorAll('details').forEach(d=>{d.open=open;});cards.querySelectorAll('[data-presentation-toggle],[data-search-tree-toggle]').forEach(b=>{if((b.getAttribute('aria-expanded')==='true')!==open)b.click();});};
+   toolbar.children[0].onclick=()=>setAll(true);toolbar.children[1].onclick=()=>setAll(false);
+  }
   const secondaryBox=cards.querySelector('.memo-explore-secondary');
   if(secondaryBox&&sidebar){
    const directIds=new Set(searchMatches.filter(h=>h.direct).map(h=>String(h.med.id)));
