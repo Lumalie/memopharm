@@ -2927,7 +2927,7 @@ window.addEventListener("blur",()=>{rememberEditorFocus();editorFocusReturnPendi
 window.addEventListener("focus",()=>{
  if(editorFocusReturnPending){editorFocusReturnPending=false;restoreEditorFocus()}
 });
-function showView(view){
+function showView(view,skipScrollRestore=false){
  leaveInfoPage();
  if(currentView==="home"&&view!=="home"&&editorId){rememberEditorFocus();saveLocalDraft();}
  const changing=currentView!==view;
@@ -2962,7 +2962,7 @@ function showView(view){
  if(view==="sources")renderSources();
  updateSearchPlacement();
  dashRender();
- if(changing)restoreViewScroll(view);
+ if(changing&&!skipScrollRestore)restoreViewScroll(view);
  if(view==="home"&&editorId)restoreEditorFocus();
 }
 function hierarchyMeta(m){return (m.sections||[]).find(s=>s.memofficineKind||s.memofficineParentGroup)||(m.sections||[]).find(s=>s.id==="indications")||(m.sections||[])[0]||{}}
@@ -3220,20 +3220,14 @@ function openMedication(id,presentationIndex=null,sectionId=null){
  const m=meds.find(x=>x.id===id);if(!m)return;
  $("search").value="";activeCategory="Toutes";selectedId=id;
  if(sectionId)viewScrollPositions.home=0;
- showView("home");openedSearchFiche=true;renderFilters();renderResults();
+ showView("home",!!variantTarget&&!sectionId);openedSearchFiche=true;renderFilters();renderResults();
  $("searchSuggestions").classList.add("hidden");
  renderDetail(sectionId,presentationIndex,variantTarget?.id||null);
  if(!sectionId&&(presentationIndex===null||variantTarget)){
   viewScrollPositions.home=0;
   if(variantTarget&&parentTarget){
-   const focusPresentations=()=>{
-    if(selectedId!==parentTarget.id||currentView!=="home")return;
-    const section=document.getElementById("molecule-presentations")||document.getElementById("presentations-details");
-    if(!section)return;
-    if(section.tagName==="DETAILS")section.open=true;
-    section.scrollIntoView({behavior:"smooth",block:"start"});
-   };
-   requestAnimationFrame(()=>requestAnimationFrame(focusPresentations));
+   // Le rendu a déjà sélectionné la variante et positionné la page avant peinture.
+   memoJumpVariantPresentations(parentTarget.id);
   }else requestAnimationFrame(()=>requestAnimationFrame(()=>$("searchLayout").scrollIntoView({block:"start"})));
  }
  const url=new URL(location.href);url.hash="";url.searchParams.set("fiche",id);
@@ -3481,7 +3475,8 @@ function explorerSearchMatches(query){
    ...cipConditionnements(x.p).flatMap(c=>[c.cip,c.pack])].join(' ');
   const shared=t=>memoSearchTokenMatch(core,t)||sections.some(sec=>sectionMatch(sec,t));
   const self=t=>shared(t)||memoSearchTokenMatch(own,t)||memoSearchTokenMatch(sectionHay,t);
-  const matchingPres=presentations.filter(x=>tokens.every(t=>shared(t)||memoSearchTokenMatch(presHay(x),t)));
+  const variantIdentity=[...family.flatMap(x=>[x.name,x.dci,x.parent_dci,x.aliases,...(x.sections||[]).flatMap(sec=>sec.princepsNames||[])]),m.dosage,m.form,m.sections?.[0]?.dciForm,ingredientTitleDose(m)].filter(Boolean).join(' ');
+  const matchingPres=presentations.filter(x=>tokens.every(t=>shared(t)||(isVariantFiche(m)&&memoSearchTokenMatch(variantIdentity,t))||memoSearchTokenMatch(presHay(x),t)));
   const selfMatches=tokens.every(self);
   const identity=[...family.flatMap(x=>[x.name,x.dci,x.parent_dci,x.aliases,...(x.sections||[]).flatMap(sec=>sec.princepsNames||[])]),m.dosage,m.form,ingredientTitleDose(m)].filter(Boolean).join(' ');
   const identityTokens=tokens.filter(t=>!sectionTokens.includes(t)&&!(t==='prise'&&sectionTokens.some(other=>sectionLabelMatch({id:'oubli',title:'En cas d’oubli de prise'},other))));
@@ -4270,14 +4265,14 @@ function restoreHistoryPage(state=history.state){
  renderFilters();
  renderResults();
  if(med){
-  showView("home");
+  showView("home",!!params.get("dosage")&&!params.get("rubrique"));
   if(params.get("edition")==="1"&&admin){renderEditor(med.id);return}
   renderDetail(params.get("rubrique"),params.has("presentation")?Number(params.get("presentation")):null,params.get("dosage"));
  }else{
   showView(location.hash==="#explorer"?"explore":location.hash==="#sources"?"sources":location.hash==="#equivalences"?"equiv":location.hash==="#excipients"?"exc":"home");
   if(location.hash==="#explorer"&&state?.memopharmExplorerFilter)memoApplyExplorerFilter(state.memopharmExplorerFilter);
  }
- window.scrollTo({top:0,behavior:"instant"});
+ if(!(med&&params.get("dosage")&&!params.get("rubrique")))window.scrollTo({top:0,behavior:"instant"});
 }
 window.addEventListener("popstate",e=>{if(restorePreviewHistory(e.state))return;rememberNavigation();restoreHistoryPage(e.state)});
 function toast(msg){$("toastRoot").innerHTML='<div class="toast">'+esc(msg)+'</div>';setTimeout(()=>{$("toastRoot").innerHTML=""},2600)}
@@ -5046,6 +5041,13 @@ document.addEventListener("toggle",event=>{
  if(!root||!root.contains(event.target)||event.target.tagName!=="DETAILS"||!selectedId)return;
  memoV96SaveDetails(selectedId,root);
 },true);
+function memoJumpVariantPresentations(id){
+ if(selectedId!==id||currentView!=="home")return;
+ const section=$("molecule-presentations");if(!section)return;
+ section.open=true;
+ section.scrollIntoView({behavior:"instant",block:"start"});
+ viewScrollPositions.home=window.scrollY;
+}
 function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDosageId=null){
  // Capture uniquement la variante de la fiche actuellement visible.
  const currentDoseButton=document.querySelector('#detail .molecule-dose-strip [data-molecule-dose][aria-selected="true"]');
@@ -5242,6 +5244,9 @@ function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDo
   };
  });
  if(targetPresentationIndex!==null&&!targetSectionId&&!isSpecialiteFiche(m)){const details=$("presentations-details");if(details){details.open=true;const choice=$("presentation-choice");if(choice&&m.presentations?.[targetPresentationIndex]){memoSetViewChoice(m.id,{presentation:targetPresentationIndex});choice.value=String(targetPresentationIndex);$("presentation-info").innerHTML=presentationInfo(m.presentations[targetPresentationIndex],m);memoWireBadgeClicks($("presentation-info"))}requestAnimationFrame(()=>details.scrollIntoView({behavior:"smooth",block:"start"}))}}
+ if(targetDosageId&&!targetSectionId){
+  memoJumpVariantPresentations(m.id);
+ }
  if(targetSectionId){
    // La restauration de défilement de la vue se fait sur plusieurs frames.
    // Le saut ciblé intervient ensuite, et est réajusté après le rendu des polices/images.
