@@ -2431,6 +2431,7 @@ html{font-size:17px}
 #exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .memo-v173-leaf{border:0!important;box-shadow:none!important}
 </style><style id="memo-v178-directory">#exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .explore-tree-children{padding-left:14px!important}</style>
 <style>#exploreCards .memo-v180-tools{display:flex;justify-content:flex-end;gap:8px;margin:0 0 10px}#exploreCards .memo-v180-tools button{width:auto;background:transparent;color:#34684e;border:1px solid #dce7df;border-radius:8px;padding:5px 10px;box-shadow:none;font-size:.85rem;cursor:pointer}#exploreCards .memo-v180-tools button:hover{background:#edf4ee}</style>
+<style>.memo-catalog-option.memo-catalog-active{background:var(--memo-group-bg,#e0ede3)!important;color:var(--group-fg,#365d4d)!important;outline:1px solid #729980;outline-offset:-1px}#editor #f-dose-title-wrap:empty{display:none!important}</style>
 </head>
 <body>
 <header><div class="wrap">
@@ -3077,7 +3078,7 @@ function memoTreeChildren(parentId,visible=publicMeds()){
   if(isGroup(x)||isMolecule(x))return String(parentGroupId(x)||"")===String(parentId||"");
   if(isVariantFiche(x))return String(moleculeParentId(x)||"")===String(parentId||"");
   return false;
- }).sort((a,b)=>displayMedName(a).localeCompare(displayMedName(b),"fr"));
+ }).sort((a,b)=>{const rank=x=>isGroup(x)?0:isMolecule(x)?1:isVariantFiche(x)?2:isSpecialiteFiche(x)?3:4;return rank(a)-rank(b)||displayMedName(a).localeCompare(displayMedName(b),"fr",{sensitivity:"base"});});
 }
 function memoBreadcrumbBranch(parentId,visible,ancestors=new Set(),depth=0){
  if(depth>25)return "";
@@ -3276,7 +3277,7 @@ function explorerBadgeVisible(m,kind){
 }
 function explorerClasses(m){
  const extras=(m.sections||[])[0]?.explorerExtraClasses;
- return [...new Set([m.category,...(Array.isArray(extras)?extras:[])].map(x=>String(x||"").trim()).filter(Boolean))];
+ return [...new Set([m.category,...(Array.isArray(extras)?extras:[])].map(x=>String(x||"").trim()).filter(x=>x&&(x!=="Autres"||m.sections?.[0]?.explicitOtherClass===true)))];
 }
 function explorerClassVisible(m,name){
  const hidden=(m.sections||[])[0]?.explorerHiddenClasses;
@@ -7166,7 +7167,7 @@ function renderEditor(id){
   <div class="full" id="parent-group-wrap"><label for="f-parent-group">Groupe parent (facultatif)</label><select id="f-parent-group"><option value="">Aucun groupe</option>${groupOptions(m).map(g=>`<option value="${esc(g.id)}" ${parentGroupId(m)===g.id?"selected":""}>${esc(g.name)} — ${esc(g.category)}</option>`).join("")}</select><div class="muted" id="group-parent-help">Choisis librement un groupe parent, quelle que soit sa classe thérapeutique.</div></div>
   <div><label id="f-name-label" for="f-name">Nom de la spécialité</label><input id="f-name" value="${esc(m.name)}" placeholder="Ex. : Tardyferon"></div><div id="f-dci-form-wrap"><label class="field-label-inline" for="f-dci-form">Forme pharmaceutique <span class="field-inline-choice"><input type="checkbox" data-explorer-visibility="forms" ${explorerBadgeVisible(m,"forms")?"checked":""} aria-label="Afficher la forme pharmaceutique dans Explorer"> <span>Afficher dans Explorer</span></span></label><input id="f-dci-form" data-memo-kind="form" list="memo-forms" value="${esc(m.sections?.[0]?.dciForm||m.form||"")}" placeholder="Ex. : Comprimé, gélule, solution buvable"></div><div id="f-dose-title-wrap" class="full hidden"></div><div id="f-dosage-wrap"><label class="field-label-inline" for="f-dosage">Dosage <span class="field-inline-choice"><span>Calcul automatique</span></span></label><div class="dosage-fields"><input id="f-dosage" value="${esc((ingredientInfo(m)?.entries||[]).map(e=>String(e.dose||" ").trim()).filter(Boolean).join("/")||m.dosage||"")}" readonly aria-label="Dosage calculé depuis les DCI" title="Calculé automatiquement depuis les champs Dosage actif"></div><p class="muted">Calculé depuis les champs « Dosage actif » ci-dessous. Plusieurs dosages sont séparés par /.</p></div><div id="f-specialty-form-wrap"><label class="field-label-inline" for="f-specialty-form">Forme <span class="field-inline-choice"><input type="checkbox" id="f-specialty-form-in-title" ${m.sections?.[0]?.specialtyFormTitle?.showInTitle?"checked":""}> <span>Afficher dans le titre</span></span></label><input id="f-specialty-form" list="memo-forms" value="${esc(m.sections?.[0]?.specialtyFormTitle?.value||m.form||"")}" placeholder="Ex. : comprimé, gélule"></div><div id="f-dci-wrap" class="full"><label>DCI / substances actives et dosages</label><div id="memo-specialty-dose-choice" class="field-inline-choice"><label for="f-dose-in-title" style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="f-dose-in-title"> <span>Afficher le dosage dans le titre</span></label></div><div id="dciEntries"></div><button type="button" id="addDciEntry" class="soft" style="margin-top:8px">+ Ajouter une DCI</button><p class="muted">Une ligne par substance active. Le sel et sa quantité sont facultatifs et apparaîtront en gris conseil. Ne pas confondre la quantité de sel et celle de substance active.</p></div>
  <div class="full explorer-class-custom" id="princeps-editor-wrap"><label for="f-princeps">Princeps</label><input id="f-princeps" list="princeps-suggestions" value="${esc((m.sections?.[0]?.princepsNames||[]).join(', '))}" placeholder="Ex. : Nom de spécialité 1, Nom de spécialité 2" autocomplete="off"><datalist id="princeps-suggestions">${[...new Set(meds.flatMap(x=>x.sections?.[0]?.princepsNames||[]))].sort((a,b)=>a.localeCompare(b,'fr')).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist><div id="memo-princeps-choices" class="memo-princeps-choices"></div><div id="memo-princeps-panel" class="memo-princeps-dialog" hidden></div></div>
- <div class="full explorer-class-custom"><label class="explorer-section-heading" for="f-extra-classes">Classe·s thérapeutique·s</label><input id="f-extra-classes" list="class-suggestions" value="${esc(explorerClasses(m).filter(t=>t!=="Autres"||explorerClasses(m).length===1).join(", "))}" placeholder="Ex. : Antibiotiques, Pénicillines" autocomplete="off"><datalist id="class-suggestions">${[...new Set(meds.flatMap(explorerClasses))].sort((a,b)=>a.localeCompare(b,"fr")).map(t=>`<option value="${esc(t)}"></option>`).join("")}</datalist><div id="explorer-class-choices" class="explorer-class-choices"></div></div>
+ <div class="full explorer-class-custom"><label class="explorer-section-heading" for="f-extra-classes">Classe·s thérapeutique·s</label><input id="f-extra-classes" list="class-suggestions" value="${esc(explorerClasses(m).filter(t=>t!=="Autres"||m.sections?.[0]?.explicitOtherClass===true).join(", "))}" placeholder="Ex. : Antibiotiques, Pénicillines" autocomplete="off"><datalist id="class-suggestions">${[...new Set(meds.flatMap(explorerClasses))].sort((a,b)=>a.localeCompare(b,"fr")).map(t=>`<option value="${esc(t)}"></option>`).join("")}</datalist><div id="explorer-class-choices" class="explorer-class-choices"></div></div>
  <div class="full explorer-class-custom"><label class="explorer-section-heading" for="f-indications">Indication·s thérapeutique·s</label><input id="f-indications" list="indication-suggestions" value="${esc(indicationTags(m).join(", "))}" placeholder="Ex. : Infection bactérienne, Carence en fer" autocomplete="off"><datalist id="indication-suggestions">${[...new Set(meds.flatMap(indicationTags))].sort((a,b)=>a.localeCompare(b,"fr")).map(t=>`<option value="${esc(t)}"></option>`).join("")}</datalist><div id="explorer-indication-choices" class="explorer-class-choices"></div></div>
  ${memoBadgeSourceEditor(m)}
  
@@ -7323,7 +7324,7 @@ function renderEditor(id){
   $("f-dosage-wrap").classList.toggle("hidden",isGroupType || isMoleculeType || $("f-entry-type").value==="specialite");
   $("memo-specialty-dose-choice").classList.toggle("hidden",isGroupType);
   $("f-specialty-form-wrap").classList.toggle("hidden",$("f-entry-type").value!=="specialite");
-  $("f-dose-title-wrap").classList.toggle("hidden",isGroupType);
+  $("f-dose-title-wrap").classList.add("hidden");
 
   $("f-name").closest(".admin-grid").classList.toggle("dci-dose-layout",$("f-entry-type").value==="dci");
   const nameLabel = $("f-name-label");
@@ -7818,7 +7819,7 @@ function renderEditor(id){
  // Les nouvelles valeurs saisies restent modifiables et rejoignent le catalogue après sauvegarde.
  const memoCatalogFields=[
   {id:"f-princeps",values:meds.flatMap(x=>x.sections?.[0]?.princepsNames||[])},
-  {id:"f-extra-classes",values:meds.flatMap(explorerClasses)},
+  {id:"f-extra-classes",values:["Autres",...meds.flatMap(explorerClasses)]},
   {id:"f-indications",values:meds.flatMap(indicationTags)}
  ];
  memoCatalogFields.forEach(({id,values})=>{
@@ -7830,14 +7831,16 @@ function renderEditor(id){
   const toggle=document.createElement("button");toggle.type="button";toggle.className="memo-catalog-toggle";toggle.textContent="⌄";toggle.title="Afficher les choix enregistrés";toggle.setAttribute("aria-label","Afficher les choix enregistrés");
   const popup=document.createElement("div");popup.className="memo-catalog-popup";popup.hidden=true;
   wrap.append(toggle,popup);
-  let showAll=false;
+  let showAll=false,activeIndex=-1;
+  const options=()=>[...popup.querySelectorAll(".memo-catalog-option")];
+  const activate=i=>{const items=options();activeIndex=items.length?Math.max(0,Math.min(i,items.length-1)):-1;items.forEach((b,j)=>b.classList.toggle("memo-catalog-active",j===activeIndex));items[activeIndex]?.scrollIntoView({block:"nearest"});};
   const parts=()=>input.value.split(",").map(v=>v.trim()).filter(Boolean);
   const currentToken=()=>input.value.split(",").at(-1).trim();
   const render=()=>{
    const selected=new Set(parts().map(v=>norm(v)));
    const needle=showAll?"":norm(currentToken());
    const matches=catalog.filter(v=>!selected.has(norm(v))&&(!needle||norm(v).includes(needle))).slice(0,60);
-   popup.replaceChildren();
+   popup.replaceChildren();activeIndex=-1;
    if(!matches.length){const empty=document.createElement("div");empty.className="memo-catalog-empty";empty.textContent=catalog.length?"Aucune autre suggestion — tu peux saisir une nouvelle valeur.":"Catalogue vide — saisis une première valeur.";popup.append(empty);return}
    matches.forEach(value=>{
     const button=document.createElement("button");button.type="button";button.className="memo-catalog-option";button.textContent=value;
@@ -7855,7 +7858,13 @@ function renderEditor(id){
   toggle.addEventListener("click",()=>{showAll=true;popup.hidden=!popup.hidden;if(!popup.hidden)render()});
   input.addEventListener("focus",()=>{showAll=false;popup.hidden=false;render()});
   input.addEventListener("input",()=>{showAll=false;popup.hidden=false;render()});
-  input.addEventListener("keydown",e=>{if(e.key==="Escape")popup.hidden=true});
+  input.addEventListener("keydown",e=>{
+   if(e.key==="Escape"){popup.hidden=true;activeIndex=-1;return;}
+   if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    e.preventDefault();if(popup.hidden){showAll=true;popup.hidden=false;render();}
+    activate(activeIndex<0?(e.key==="ArrowUp"?options().length-1:0):activeIndex+(e.key==="ArrowDown"?1:-1));
+   }else if(e.key==="Enter"&&!popup.hidden&&activeIndex>=0){e.preventDefault();options()[activeIndex]?.click();}
+  });
   document.addEventListener("pointerdown",e=>{if(!wrap.contains(e.target))popup.hidden=true});
  });
  // Un ancien conteneur vide n'a pas à créer une carte blanche dans Identité.
@@ -8282,6 +8291,7 @@ function captureEditorFields(m){
  m.sections[0].explorerVisibility=Object.fromEntries([...$("editor").querySelectorAll("[data-explorer-visibility]")].filter(input=>!input.closest(".hidden")).map(input=>[input.dataset.explorerVisibility,input.checked]));
  const classes=[...new Set((get("f-extra-classes")||"").split(",").map(t=>t.trim()).filter(Boolean))];
  m.category=classes[0]||"Autres";
+ m.sections[0].explicitOtherClass=classes.includes("Autres");
  m.sections[0].explorerExtraClasses=classes.slice(1);
  m.sections[0].explorerHiddenClasses=[...$("explorer-class-choices").querySelectorAll("[data-badge-choice]")].filter(input=>!input.checked).map(input=>input.value);
  m.sections[0].explorerHiddenIndications=[...$("explorer-indication-choices").querySelectorAll("[data-badge-choice]")].filter(input=>!input.checked).map(input=>input.value);
