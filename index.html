@@ -2440,6 +2440,15 @@ html{font-size:17px}
 #exploreView .memo-explorer-sidebar .explore-tree-children{border:0!important;box-shadow:none!important}
 #exploreView.memo-explore-idle .memo-explorer-sidebar{max-height:none!important;overflow:visible!important}
 </style>
+<style>
+#editor .memo-repro-rich .memo-rich-editor{min-height:100px;overflow-wrap:anywhere}
+#editor .memo-repro-rich .memo-inline-table-toolbar{display:none!important}
+.memo-repro-tip-note p{margin:0 0 .45em;white-space:normal}
+.memo-repro-tip-note p:last-child{margin-bottom:0}
+.memo-repro-tip-note ul,.memo-repro-tip-note ol{margin:.35em 0 .55em;padding-left:1.4em;text-align:left}
+.memo-repro-tip-note ul{list-style:disc outside}.memo-repro-tip-note ol{list-style:decimal outside}
+.memo-repro-tip-note li{margin:.15em 0;white-space:normal}
+</style>
 </head>
 <body>
 <header><div class="wrap">
@@ -4917,6 +4926,12 @@ function memoReproSourceUrl(value){
  const raw=String(value||'').trim();
  try{const u=new URL(raw);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch(e){return '';}
 }
+function memoReproRichNote(raw){
+ const template=document.createElement('template');
+ template.innerHTML=richText(raw);
+ template.content.querySelectorAll('a').forEach(a=>a.replaceWith(...a.childNodes));
+ return template.innerHTML;
+}
 function memoReproBadges(m){
  if(!isMolecule(m)&&!isSpecialiteFiche(m))return '';
  const info=memoReproInfo(m),names={pregnancy:['lucide-baby','Grossesse'],breastfeeding:['lucide-heart-handshake','Allaitement']};
@@ -4924,7 +4939,7 @@ function memoReproBadges(m){
  return '<div class="memo-repro-badges" aria-label="Grossesse et allaitement">'+Object.entries(names).map(([key,[icon,label]])=>{
   const r=info[key],url=memoReproSourceUrl(r.source);
   const description=label+' : '+labels[r.status];
-  const note=r.note?`<span class="memo-repro-tip-note">${esc(r.note)}</span>`:'<span class="memo-repro-tip-note">Aucune précision renseignée.</span>';
+  const note=r.note?`<span class="memo-repro-tip-note">${memoReproRichNote(r.note)}</span>`:'<span class="memo-repro-tip-note">Aucune précision renseignée.</span>';
   const date=r.checked?`Vérifié le ${esc(r.checked)}`:'Date de vérification non renseignée';
   const tip=`<span class="memo-repro-tooltip" role="tooltip"><span class="memo-repro-tip-title">${esc(label)} · ${esc(labels[r.status])}</span>${note}<span class="memo-repro-tip-meta">${date}</span><span class="memo-repro-tip-action">${url?'Cliquer pour consulter la source':'Lien source non renseigné'}</span></span>`;
   return `<a class="memo-repro" data-state="${esc(r.status)}" ${url?`href="${esc(url)}" target="_blank" rel="noopener noreferrer"`:'tabindex="0" role="img"'} aria-label="${esc(description)}${url?' — ouvrir la source':' — source non disponible'}"><span class="memo-repro-icon lucide-official ${icon}" aria-hidden="true"></span>${tip}</a>`;
@@ -4977,7 +4992,7 @@ function memoReproEditor(m){
  const info=memoReproInfo(m);
  return `<div class="full memo-repro-editor" id="memo-repro-editor"><h4>🤰 Grossesse et allaitement</h4><div class="memo-repro-editor-grid">${[['pregnancy','Grossesse'],['breastfeeding','Allaitement']].map(([key,label])=>{
  const r=info[key];
- return `<div><label>${label} — statut</label><select data-repro="${key}" data-repro-field="status">${[['non-renseigne','Non renseigné'],['compatible','Compatible'],['precautions','Sous conditions / précautions'],['contre-indique','Contre-indiqué']].map(([v,t])=>`<option value="${v}" ${r.status===v?'selected':''}>${t}</option>`).join('')}</select><label style="margin-top:8px">Précisions et limites</label><textarea data-repro="${key}" data-repro-field="note" placeholder="Trimestre, voie, dose, durée…">${esc(r.note)}</textarea><label style="margin-top:8px">Source</label><input data-repro="${key}" data-repro-field="source" value="${esc(r.source)}" placeholder="https://… (lien direct vers la source)"><label style="margin-top:8px">Date de vérification</label><input type="date" data-repro="${key}" data-repro-field="checked" value="${esc(r.checked)}"></div>`;
+ return `<div><label>${label} — statut</label><select data-repro="${key}" data-repro-field="status">${[['non-renseigne','Non renseigné'],['compatible','Compatible'],['precautions','Sous conditions / précautions'],['contre-indique','Contre-indiqué']].map(([v,t])=>`<option value="${v}" ${r.status===v?'selected':''}>${t}</option>`).join('')}</select><label style="margin-top:8px">Précisions et limites</label><div class="text-edit-wrap memo-repro-rich"><div class="text-format-bubble" hidden><button type="button" data-format="bold" title="Gras"><b>G</b></button><button type="button" data-format="italic" title="Italique"><i>I</i></button><button type="button" data-format="underline" title="Souligné"><u>S</u></button><button type="button" data-format="reset" title="Effacer la mise en forme" aria-label="Effacer la mise en forme">T̸</button><button type="button" data-format="bullets" title="Liste à puces">☷</button><button type="button" data-format="numbers" title="Liste numérotée">1.</button><select data-format-align aria-label="Alignement du texte"><option value="">Aligner…</option><option value="left">Gauche</option><option value="center">Centré</option><option value="right">Droite</option><option value="justify">Justifié</option></select><select data-format-size aria-label="Taille de police"><option value="">Taille…</option><option value="12">12 px</option><option value="14">14 px</option><option value="16">16 px</option><option value="18">18 px</option><option value="20">20 px</option><option value="24">24 px</option><option value="28">28 px</option></select><select data-text-color aria-label="Couleur du texte"><option value="">Couleur…</option><option value="default">Texte par défaut</option><option value="green">Vert sauge</option><option value="red">Rouge alerte</option><option value="orange">Orange vigilance</option><option value="blue">Bleu information</option><option value="gray">Gris précision</option><option value="pink">Rose conseil</option><optgroup label="Couleurs des fiches"><option value="ficheGroup">🟢 Fiche groupe</option><option value="ficheMolecule">🟣 Fiche molécule</option><option value="ficheVariant">🟠 Variante / dosage</option><option value="ficheSpecialite">🔷 Fiche spécialité</option><option value="fichePresentation">🔵 Présentation</option></optgroup></select></div><textarea class="memo-rich-storage" data-field="content" data-repro="${key}" data-repro-field="note" tabindex="-1" aria-hidden="true">${esc(r.note)}</textarea><div class="memo-rich-editor" contenteditable="true" role="textbox" aria-label="Précisions et limites — ${label}" aria-multiline="true" data-placeholder="Trimestre, voie, dose, durée…"></div></div><label style="margin-top:8px">Source</label><input data-repro="${key}" data-repro-field="source" value="${esc(r.source)}" placeholder="https://… (lien direct vers la source)"><label style="margin-top:8px">Date de vérification</label><input type="date" data-repro="${key}" data-repro-field="checked" value="${esc(r.checked)}"></div>`;
  }).join('')}</div></div>`;
 }
 
@@ -6391,7 +6406,7 @@ function memoRichSerialize(root,inlineOnly=false){
  return blocks.join('\n').replace(/\n{3,}/g,'\n\n').trim();
 }
 function wireTextFormatting(){
- document.querySelectorAll('#editor .section-editor, #editor .memo-v16-section, #editor .memo-preparation-rich').forEach(card=>{
+ document.querySelectorAll('#editor .section-editor, #editor .memo-v16-section, #editor .memo-preparation-rich, #editor .memo-repro-rich').forEach(card=>{
   const storage=card.querySelector('textarea[data-field="content"]');
   const editor=card.querySelector('.memo-rich-editor');
   const bubble=card.querySelector('.text-format-bubble');
