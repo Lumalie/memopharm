@@ -2432,6 +2432,14 @@ html{font-size:17px}
 </style><style id="memo-v178-directory">#exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .explore-tree-children{padding-left:14px!important}</style>
 <style>#exploreCards .memo-v180-tools{display:flex;justify-content:flex-end;gap:8px;margin:0 0 10px}#exploreCards .memo-v180-tools button{width:auto;background:transparent;color:#34684e;border:1px solid #dce7df;border-radius:8px;padding:5px 10px;box-shadow:none;font-size:.85rem;cursor:pointer}#exploreCards .memo-v180-tools button:hover{background:#edf4ee}</style>
 <style>.memo-catalog-option.memo-catalog-active{background:var(--memo-group-bg,#e0ede3)!important;color:var(--group-fg,#365d4d)!important;outline:1px solid #729980;outline-offset:-1px}#editor #f-dose-title-wrap:empty{display:none!important}</style>
+<style id="memo-v183-explorer">
+#exploreView :is(.explore-tree-tags,.explore-hit-tags,.explore-group-result-tags,.search-pres-badges):empty{display:none!important}
+#exploreView :is([data-filter-class],[data-filter-ind],[data-filter-form]){display:none!important}
+#exploreView .memo-explorer-sidebar .explore-tree .memo-v173-leaf>.explore-tree-line{background:transparent!important;border:0!important;box-shadow:none!important}
+#exploreView .memo-explorer-sidebar .explore-tree .memo-v173-leaf>.explore-tree-line:hover{background:var(--group-bg,#e5eee7)!important}
+#exploreView .memo-explorer-sidebar .explore-tree-children{border:0!important;box-shadow:none!important}
+#exploreView.memo-explore-idle .memo-explorer-sidebar{max-height:none!important;overflow:visible!important}
+</style>
 </head>
 <body>
 <header><div class="wrap">
@@ -3266,6 +3274,7 @@ function medicationForms(m){
 }
 const exploreExpandedGroups=new Set();
 let memoV172Selected=null;
+let memoV183FilterKey=null;
 const memoV172Open=new Set();
 try{const state=JSON.parse(sessionStorage.getItem('memo-v172-tree')||'{}');memoV172Selected=state.selected??null;for(const id of state.open||[])memoV172Open.add(String(id));}catch(e){}
 function memoV172Save(){try{sessionStorage.setItem('memo-v172-tree',JSON.stringify({selected:memoV172Selected,open:[...memoV172Open]}))}catch(e){}}
@@ -3527,14 +3536,8 @@ function explorerFilterBadge(kind,value){
  return `<button type="button" class="memo-filter-badge badge-button ${config[0]}" ${config[1]}="${esc(value)}">${esc(value)}</button>`;
 }
 // V116.34 — Composant commun des badges de recherche Explorer.
-function explorerResultBadges(m){
- const classes=explorerClasses(m).filter(t=>explorerClassVisible(m,t))
-  .map(t=>explorerFilterBadge("class",t)).join("");
- const hidden=(m.sections||[])[0]?.explorerHiddenIndications||[];
- const indications=indicationTags(m).filter(t=>!hidden.includes(t))
-  .map(t=>explorerFilterBadge("indication",t)).join("");
- return classes+indications;
-}
+function explorerResultBadges(m){return "";}
+
 function explorerResultCategory(g){
  return isGroup(g.med)?"groups":isVariantFiche(g.med)?"variants":isMolecule(g.med)||g.med.entry_type==="dci"?"dci":g.med.entry_type==="specialite"?"specialties":"medications";
 }
@@ -3618,7 +3621,7 @@ function explorerRenderSearchChildren(parentId,childrenByParent,visited=new Set(
      if(child.entry_type==="specialite"&&presentations.length){
       return `<div class="explore-search-child explore-search-child-med explore-search-child-specialty">${presentations.map(({p,i})=>searchPresentationLine(child,p,i,true)).join("")}</div>`;
      }
-     const badges=explorerClasses(child).filter(t=>explorerClassVisible(child,t)).map(t=>explorerFilterBadge("class",t)).join("")+indicationTags(child).map(t=>explorerFilterBadge("indication",t)).join("");
+     const badges="";
      return `<div class="explore-search-child explore-search-child-med ${isMolecule(child)?"explore-result-molecule":isVariantFiche(child)?"explore-result-dose":isSpecialiteFiche(child)?"explore-result-specialite":"explore-result-presentation"}"><div class="explore-search-child-line"><span class="explore-search-child-spacer" aria-hidden="true"></span><button type="button" class="explore-search-child-link" data-open-med="${esc(child.id)}">● ${esc(displayMedName(child))} ↗</button></div>${badges?`<div class="search-pres-badges">${badges}</div>`:''}</div>`;
     }
     return `<div class="explore-search-child ${isGroup(child)?"explore-search-child-group":"explore-search-child-med"}">
@@ -3714,7 +3717,7 @@ function renderExplorerSearchResults(entries,filtered,searchMatches,query,classS
       
      </button>
     </div>
-    ${isMolecule(m)?`<div class="memo-result-tags explore-hit-tags">${explorerResultBadges(m)}</div>`:""}
+    
     ${preview}
     ${presentationToggle}
    </article>`;
@@ -3797,7 +3800,9 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
  // Toujours conserver le tri par type de fiche dans la recherche.
  const explorerTypeOrder=m=>isGroup(m)?0:isMolecule(m)?1:isVariantFiche(m)?2:isSpecialiteFiche(m)?3:4;
  rootEntries.sort((a,b)=>explorerTypeOrder(a)-explorerTypeOrder(b)||sortExplorer(a,b));
- const idle=!query&&!classSel.value&&!indSel.value&&!formSel.value&&!$("exploreBadge").value;
+ const idle=!query&&!$("exploreBadge").value;
+ const filterKey=JSON.stringify([classSel.value,indSel.value,formSel.value]);
+ if(idle&&filterKey!==memoV183FilterKey){memoV183FilterKey=filterKey;if(classSel.value||indSel.value||formSel.value){for(const m of visible)if(childrenOf(m.id).length)memoV172Open.add(String(m.id));}}
  const expanded=m=>idle?memoV172Open.has(String(m.id)):exploreExpandedGroups.has(m.id)||!!(query||classSel.value||indSel.value||formSel.value);
  const count=(m,seen=new Set())=>{if(seen.has(m.id))return 0;seen.add(m.id);return (isGroup(m)?0:1)+childrenOf(m.id).reduce((n,c)=>n+count(c,seen),0)};
  const renderNode=(m,depth=0,ancestors=new Set())=>{
@@ -3822,7 +3827,6 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
     
    </div>
    ${specialtyPresentations.length>1?`<div class="explore-tree-presentations">${specialtyPresentations.map(({p,i})=>`<button type="button" class="explore-tree-presentation" data-open-med="${esc(m.id)}" data-open-pres="${i}"><span aria-hidden="true">↳</span> ${esc(presentationTitle(p))}${p.presentationKind==="princeps"?'<span class="explore-pres-princeps-inline">Princeps</span>':""}</button>`).join("")}</div>`:""}
-   ${isMatch&&!idle?`<div class="explore-tree-tags">${explorerClasses(m).filter(t=>explorerClassVisible(m,t)&&!inheritedClasses.has(norm(t))&&norm(t)!=="autres").map(t=>explorerFilterBadge("class",t)).join("")}${indicationTags(m).filter(t=>!((m.sections||[])[0]?.explorerHiddenIndications||[]).includes(t)&&!inheritedIndications.has(norm(t))).map(t=>explorerFilterBadge("indication",t)).join("")}${(((isDciFamilyType(m))?explorerBadgeVisible(m,"forms"):true)?forms:[]).filter(t=>!inheritedForms.has(norm(t))).map(t=>explorerFilterBadge("form",t)).join("")}</div>`:""}
    ${kids.length?`<div class="explore-tree-children" id="tree-children-${esc(m.id)}" ${expanded(m)?"":"hidden"}>${renderBranches(kids,depth+1,next)}</div>`:""}
   </div>`;
  };
@@ -3909,8 +3913,8 @@ function renderExplorer(){
   sidebar.replaceChildren(...Array.from(cards.childNodes));
  }
  const hasFilters=["exploreClass","exploreIndication","exploreForm","exploreBadge"].some(id=>$(id)?.value);
- $("exploreView").classList.toggle("memo-explore-idle",!query&&!hasFilters);
- if(!query&&!hasFilters){
+ $("exploreView").classList.toggle("memo-explore-idle",!query&&!$("exploreBadge").value);
+ if(!query&&!$("exploreBadge").value){
   $("memoThemeIntro").classList.add("hidden");
   cards.innerHTML='<div class="memo-explorer-empty-results">Saisissez un terme dans la recherche pour afficher ici les fiches correspondantes, classées par type.</div>';
   $("exploreSearchCount").textContent="";
