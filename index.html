@@ -9893,5 +9893,19 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 #editor .memo-reg-editor>[data-reg-act=add]{display:flex;margin:12px auto 0;border-color:#c9a47a;background:#f1e4d2;color:#94612f}#editor .memo-reg-editor>[data-reg-act=add]:hover{background:#ead6b9;transform:scale(1.05)}
 #editor .memo208-badge-choice{position:relative;display:flex;align-items:center;gap:10px;cursor:pointer;min-height:46px}#editor .memo208-badge-choice input{position:absolute;opacity:0;width:1px;height:1px}#editor .memo208-badge-choice input:not(:checked)+.memo-v67-alert,#editor .memo208-driving button[aria-pressed=false]{filter:grayscale(1);opacity:.55}#editor .memo208-badge-choice input:focus-visible+.memo-v67-alert{outline:2px solid #286579;outline-offset:3px}#editor .memo208-badge-choice input:checked+.memo-v67-alert{box-shadow:0 0 0 2px #286579}#editor .memo208-driving{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}#editor .memo208-driving button[aria-pressed=true]{outline:2px solid #286579;outline-offset:2px}#editor #f-vigilance[hidden]{display:none!important}
 @media(max-width:600px){#editor .memo208-reg-meta{grid-template-columns:1fr}}
+</style><style>/* V209 — reuse the public badge styling and circular add control */
+#editor .memo208-badge-choice .memo-v67-alert{position:relative;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:56px;height:52px;flex:none;padding:0;border:2px solid #e5b65b;border-radius:var(--m-radius-13);background:#fffdf9;color:#885408;cursor:pointer;transition:background .15s,color .15s,transform .15s,box-shadow .15s}
+#editor .memo208-badge-choice .memo-v69-exception{border-color:#81b9e6;color:#18588c;background:#fff}
+#editor .memo208-badge-choice .memo-v69-stup{border-color:#b59ae4;color:#6a3d9a;background:#fff}
+#editor .memo208-badge-choice .memo-v69-stup .memo-v67-mte{font-size:15px}
+#editor .memo208-badge-choice input:not(:checked)+.memo-v67-alert{filter:grayscale(1);opacity:.55;box-shadow:none}
+#editor .memo208-badge-choice input:checked+.memo-v67-alert{filter:none;opacity:1;box-shadow:none}
+#editor .memo208-badge-choice input:checked+.memo-v69-mte,#editor .memo208-badge-choice input:checked+.memo-v69-photo{background:#f5cb6e;color:#663c00}
+#editor .memo208-badge-choice input:checked+.memo-v69-exception{background:#cbe7fa;color:#164a76}
+#editor .memo208-badge-choice input:checked+.memo-v69-stup{background:#e4d6f8;color:#51287e}
+#editor .memo208-badge-choice:hover .memo-v67-alert{transform:translateY(-1px)}
+#editor .memo-reg-editor>[data-reg-act=add].memo-variant-add-round{display:grid;place-items:center;box-sizing:border-box;width:38px;height:38px;min-width:38px;min-height:38px;max-width:38px;padding:0;border-radius:50%;border:1px solid #c9a47a;background:#f1e4d2;color:#94612f;font-size:25px;font-weight:400;line-height:0;cursor:pointer;transition:background .16s ease,transform .16s ease}
+#editor .memo-reg-editor>[data-reg-act=add].memo-variant-add-round:hover{background:#ead6b9;transform:scale(1.05)}
+#editor .memo-reg-editor>[data-reg-act=add].memo-variant-add-round:focus-visible{outline:3px solid #c9a47a;outline-offset:3px}
 </style></body></html>
 
