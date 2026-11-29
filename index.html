@@ -2483,7 +2483,22 @@ html{font-size:17px}
 #detail.detail #molecule-general > .molecule-general-inner, #detail.detail .memo-v196-direct{padding-top:0!important;}
 #detail.detail #molecule-general > .molecule-general-inner > details.memo-v74-rubric:first-child{margin-top:0!important;}
 </style>
-<style>#memo201-composition.hidden,#memo201-components[hidden],#memo-badge-links-editor input[hidden]{display:none!important} #memo201-components .ingredient-editor-row{display:grid;gap:8px;margin:10px 0}</style><style>#memo202-title[hidden],.memo-name-primary.hidden{display:none!important} #memo201-composition{width:100%;box-sizing:border-box;grid-column:1/-1} #memo201-composition input[type=checkbox]{width:auto}</style></head>
+<style>#memo201-composition.hidden,#memo201-components[hidden],#memo-badge-links-editor input[hidden]{display:none!important} #memo201-components .ingredient-editor-row{display:grid;gap:8px;margin:10px 0}</style><style>#memo202-title[hidden],.memo-name-primary.hidden{display:none!important} #memo201-composition{width:100%;box-sizing:border-box;grid-column:1/-1} #memo201-composition input[type=checkbox]{width:auto}</style><style>
+header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:normal!important}
+#editor #memo-panel-identity > .admin-grid.memo203-molecule{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+#editor .memo203-molecule > .memo203-heading{grid-column:1/-1;font-size:1.13rem;font-weight:750;margin:18px 0 0;padding:0 0 8px;border-bottom:1px solid var(--section-line);color:var(--section-ink)}
+#editor .memo203-molecule > .memo203-heading:first-child{margin-top:0}
+#editor #memo-panel-identity > .memo203-molecule > .memo203-identity:not(.hidden){background:#f6f2f9;border-color:#ded1e7}
+#editor #memo-panel-identity > .memo203-molecule > .memo203-classification:not(.hidden){background:#f3f7f4;border-color:#d5e3d8}
+#editor #memo-panel-identity > .memo203-molecule > .memo203-safety:not(.hidden){background:#f2f7f5;border-color:#d0e1da}
+#editor #memo-panel-identity > .memo203-molecule > .memo203-reg:not(.hidden){background:#faf6ef;border-color:#e6d6bf}
+#editor #memo-panel-identity > .memo203-molecule > .memo203-half{grid-column:auto;min-width:0}
+#editor .memo203-molecule > .memo-name-flags-row:not(:has(> :not(.hidden))){display:none!important}
+#editor .memo203-molecule #memo201-components .ingredient-editor-row:only-of-type{border:0;background:transparent;padding:0;margin:4px 0 10px}
+#editor .memo203-molecule #memo201-components .ingredient-editor-row:only-of-type .ingredient-editor-head{display:none}
+#editor .memo203-molecule #memo201-components .ingredient-editor-row:only-of-type label{font-weight:500}
+@media(max-width:650px){#editor #memo-panel-identity > .admin-grid.memo203-molecule{grid-template-columns:minmax(0,1fr)}#editor #memo-panel-identity > .memo203-molecule > .memo203-half{grid-column:1/-1}}
+</style><style>#editor .memo203-molecule > .memo203-reg > h4{display:none}</style></head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -8010,6 +8025,26 @@ function renderEditor(id){
  composition.memo201Read=()=>({nature:componentNames().length>1?'association':'single',custom,components:components.filter(c=>String(c.name||'').trim()).map(c=>({...c,name:c.name.trim()}))});
  composition.classList.toggle('hidden',$('f-entry-type').value!=='molecule');$('f-name').parentElement.classList.toggle('hidden',$('f-entry-type').value==='molecule');drawComponents();
  const badgeGrid=$('memo-badge-links-editor')?.querySelector('.memo-badge-source-grid');if(badgeGrid){const items=[...badgeGrid.children];for(const [title,indices] of [['Vigilance pharmacologique',[0,1,4]],['Statuts réglementaires',[2,3]]]){const heading=document.createElement('strong');heading.style.gridColumn='1 / -1';heading.textContent=title;badgeGrid.append(heading);for(const i of indices)if(items[i])badgeGrid.append(items[i]);}for(const item of items){const control=item.querySelector('input[type=checkbox],select');const url=item.querySelector('input[type=url]');if(control&&url){const refresh=()=>{url.hidden=!(control.type==='checkbox'?control.checked:Number(control.value)>0)&&!url.value;};control.addEventListener('change',refresh);refresh();}}}
+ // V203 — disposition thématique, sans recréer les contrôles ni modifier les données.
+ const layoutFields={type:typeField,composition,parent:parentField,classes:$('f-extra-classes')?.closest('.explorer-class-custom'),indications:$('f-indications')?.closest('.explorer-class-custom'),princeps:$('princeps-editor-wrap'),badges:$('memo-badge-links-editor'),repro:$('memo-repro-editor'),reg:identityGrid.querySelector(':scope > .memo-reg-editor')};
+ const layoutOrder=[...identityGrid.children];
+ function memo203Layout(){
+  identityGrid.querySelectorAll(':scope > .memo203-heading').forEach(el=>el.remove());
+  const active=$('f-entry-type').value==='molecule';identityGrid.classList.toggle('memo203-molecule',active);
+  if(!active){layoutOrder.forEach(el=>identityGrid.append(el));return;}
+  const groups=[['Identité pharmacologique','#803f95','#ded1e7','identity',['type','composition']],['Classification et rattachements','#32694f','#cbded0','classification',['parent','classes','indications','princeps']],['Sécurité et vigilance','#347565','#c5dad3','safety',['badges','repro']],['Prescription et délivrance','#94612f','#e4d3bd','reg',['reg']]];
+  const first=identityGrid.firstChild;
+  for(const [label,ink,line,kind,keys] of groups){
+   const fields=keys.map(k=>layoutFields[k]).filter(Boolean);if(!fields.length)continue;
+   const heading=document.createElement('h3');heading.className='memo203-heading';heading.textContent=label;heading.style.setProperty('--section-ink',ink);heading.style.setProperty('--section-line',line);identityGrid.append(heading);
+   fields.forEach(el=>{el.classList.add('memo203-'+kind);identityGrid.append(el)});
+  }
+  for(const k of ['classes','indications'])layoutFields[k]?.classList.add('memo203-half');
+  // Les autres champs historiques restent en place et accessibles selon toggleType.
+  const ordered=new Set(Object.values(layoutFields));
+  layoutOrder.filter(el=>!ordered.has(el)).forEach(el=>identityGrid.append(el));
+ }
+ $('f-entry-type').addEventListener('change',memo203Layout);memo203Layout();
  const storedIngredientInfo=ingredientInfo(m);
  const initialDci=splitDci(m.dci).length?splitDci(m.dci):(storedIngredientInfo?.entries||[]).map(e=>e.name);
  const storedEntries=storedIngredientInfo?.entries||[];
