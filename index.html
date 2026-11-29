@@ -2450,6 +2450,7 @@ html{font-size:17px}
 .memo-repro-tip-note li{margin:.15em 0;white-space:normal}
 </style>
 <style>/* V185 : listes hiérarchisées */
+/* V186 : liens documentaires et conservation des variantes historiques */
 :is(.memo-rich-editor,.section,.memo-repro-tip-note,.memo-reconstitution-public,[data-exc-edit],.documentation-source) li > :is(ul,ol){margin:.15em 0;padding-left:1.5em}
 :is(.memo-rich-editor,.section,.memo-repro-tip-note,.memo-reconstitution-public,[data-exc-edit],.documentation-source) ul{list-style-type:disc}
 :is(.memo-rich-editor,.section,.memo-repro-tip-note,.memo-reconstitution-public,[data-exc-edit],.documentation-source) ul ul{list-style-type:circle}
@@ -5635,7 +5636,7 @@ function memoV90SpecialtyPresentations(m){
  const entries=pres.map((p,i)=>{
   const boxes=cipConditionnements(p).filter(x=>x.cip||x.pack);
   const list=boxes.length?`<div class="memo-v90-pack-list">${boxes.map(b=>`<div class="memo-v90-pack-row">${p.showCip===true&&b.cip?`<span class="memo-v90-cip">${cipBadges({...p,cip:b.cip,cipBoxes:[b]})}</span>`:""}<span class="memo-v92-pack-label">${esc(b.pack||"Conditionnement non précisé")}</span></div>`).join("")}</div>`:"";
-  return `<div class="memo-v90-commercial">${pres.length>1?`<h4>Présentation ${i+1}${p.lab?" · "+esc(p.lab):""}</h4>`:""}${presentationInfo({...p,showCip:false},m,list)}${memoV86SpecificHtml(p)}</div>`;
+  return `<div class="memo-v90-commercial">${pres.length>1?`<h4>Présentation ${i+1}${p.name?" · "+esc(p.name):p.lab?" · "+esc(p.lab):""}</h4>`:""}${presentationInfo({...p,showCip:false},m,list)}${memoV86SpecificHtml(p)}</div>`;
  }).join("");
  return `<details class="molecule-general memo-v92-specialty-presentations" id="presentations-details"><summary>Présentations</summary><div class="molecule-general-inner">${entries||'<p class="muted">Aucune présentation renseignée.</p>'}</div></details>`;
 }
@@ -6146,9 +6147,9 @@ function presentationEditor(p,i){
  const field=(key,label,showKey)=>`<div class="full presentation-edit-row">${check(showKey,label)}<input aria-label="${label}" data-pfield="${key}" ${key==="lab"?'data-memo-kind="lab" list="memo-labs"':""} value="${esc(p[key]||"")}" placeholder="${label}"></div>`;
  return `<div class="presentation-card" data-presentation="${i}"><div class="section-editor-head"><strong data-memo-presentation-title>${esc((p.presentationKind==="generic"?(p.lab||p.name):(p.name||p.lab))||`Présentation ${i+1}`)}</strong><button type="button" data-remove-presentation="${i}" class="danger">Retirer</button></div>
  <div class="presentation-fields">
- <div class="memo-presentation-group memo-presentation-identity"> ${specialty?"":`<div class="presentation-kind-row"><label><input type="checkbox" data-pkind="princeps" ${p.presentationKind==="princeps"?"checked":""}> Princeps</label><label><input type="checkbox" data-pkind="generic" ${p.presentationKind==="generic"?"checked":""}> Générique</label></div>`}
+ <div class="memo-presentation-group memo-presentation-identity"> ${`<div class="presentation-kind-row"><label><input type="checkbox" data-pkind="princeps" ${p.presentationKind==="princeps"?"checked":""}> Princeps</label><label><input type="checkbox" data-pkind="generic" ${p.presentationKind==="generic"?"checked":""}> Générique</label><label><input type="checkbox" data-pkind="outside" ${p.presentationKind==="outside"?"checked":""}> Hors groupe générique</label></div>`}
 
- <div class="memo-presentation-name-lab"> ${specialty?"":field("name","Nom","showName")}
+ <div class="memo-presentation-name-lab"> ${field("name","Nom commercial","showName")}
  ${field("lab","Laboratoire","showLab")}
 </div> <div class="full presentation-edit-row cip-pack-editor">${check("showCip","CIP / conditionnements")}<div class="cip-pack-rows">${cipConditionnements(p).concat(cipConditionnements(p).length?[]:[{cip:"",pack:""}]).map((item,j)=>`<div class="cip-pack-edit-row" data-cip-pack-row><input type="text" inputmode="numeric" data-cip-value value="${esc(item.cip)}" placeholder="Code CIP (13 chiffres)" aria-label="Code CIP"><input type="text" data-pack-value value="${esc(item.pack)}" placeholder="Boîte de 30, boîte de 90…" aria-label="Conditionnement / boîtage"><button type="button" data-remove-cip-pack title="Supprimer ce conditionnement" aria-label="Supprimer ce conditionnement">×</button></div>`).join("")}<button type="button" class="cip-pack-add" data-add-cip-pack>+ Ajouter un conditionnement</button></div></div>
 </div>
@@ -7238,8 +7239,9 @@ function renderEditor(id){
  $("detail").classList.add("hidden");$("editor").classList.remove("hidden");
  $("editor").innerHTML=`<div class="detailtop"><div><h2>${!m.published && m.name==="Nouvelle fiche"?"Nouvelle fiche":"Modifier la fiche"}</h2><div class="muted">Clique sur Enregistrer pour synchroniser les changements avec Supabase.</div></div><div class="editor-top-actions"><button type="button" id="backBtn">Retour à la fiche</button><button type="button" class="primary" id="saveMed">Enregistrer</button><button type="button" id="duplicateMed">Dupliquer</button><button type="button" class="danger" id="deleteMed">Supprimer la fiche</button></div></div>
  <div class="admin-grid" style="margin-top:18px">
-  <div class="full"><label for="f-entry-type">Type de fiche</label><select id="f-entry-type"><option value="groupe" ${isGroup(m)?"selected":""}>Fiche groupe</option><option value="molecule" ${isMolecule(m)?"selected":""}>Fiche molécule</option><option value="specialite" ${isSpecialiteFiche(m)?"selected":""}>Fiche spécialité</option></select></div>
+  <div class="full"><label for="f-entry-type">Type de fiche</label><select id="f-entry-type"><option value="groupe" ${isGroup(m)?"selected":""}>Fiche groupe</option><option value="molecule" ${isMolecule(m)?"selected":""}>Fiche molécule / association</option><option value="specialite" ${isSpecialiteFiche(m)?"selected":""}>Fiche spécialité</option></select></div>
 
+  <div class="full" id="memo-molecule-link"><label for="f-molecule-parent">Molécule / association de référence</label><select id="f-molecule-parent"><option value="">Aucune fiche liée</option>${meds.filter(x=>isMolecule(x)&&!x.deletedAt&&String(x.id)!==String(m.id)).map(x=>`<option value="${esc(x.id)}" ${String(moleculeParentId(m))===String(x.id)?"selected":""}>${esc(x.name)}</option>`).join("")}</select><p class="muted">Lien documentaire, sans héritage automatique des données médicales.</p></div>
   <div class="full" id="parent-group-wrap"><label for="f-parent-group">Groupe parent (facultatif)</label><select id="f-parent-group"><option value="">Aucun groupe</option>${groupOptions(m).map(g=>`<option value="${esc(g.id)}" ${parentGroupId(m)===g.id?"selected":""}>${esc(g.name)} — ${esc(g.category)}</option>`).join("")}</select><div class="muted" id="group-parent-help">Choisis librement un groupe parent, quelle que soit sa classe thérapeutique.</div></div>
   <div><label id="f-name-label" for="f-name">Nom de la spécialité</label><input id="f-name" value="${esc(m.name)}" placeholder="Ex. : Tardyferon"></div><div id="f-dci-form-wrap"><label class="field-label-inline" for="f-dci-form">Forme pharmaceutique <span class="field-inline-choice"><input type="checkbox" data-explorer-visibility="forms" ${explorerBadgeVisible(m,"forms")?"checked":""} aria-label="Afficher la forme pharmaceutique dans Explorer"> <span>Afficher dans Explorer</span></span></label><input id="f-dci-form" data-memo-kind="form" list="memo-forms" value="${esc(m.sections?.[0]?.dciForm||m.form||"")}" placeholder="Ex. : Comprimé, gélule, solution buvable"></div><div id="f-dose-title-wrap" class="full hidden"></div><div id="f-dosage-wrap"><label class="field-label-inline" for="f-dosage">Dosage <span class="field-inline-choice"><span>Calcul automatique</span></span></label><div class="dosage-fields"><input id="f-dosage" value="${esc((ingredientInfo(m)?.entries||[]).map(e=>String(e.dose||" ").trim()).filter(Boolean).join("/")||m.dosage||"")}" readonly aria-label="Dosage calculé depuis les DCI" title="Calculé automatiquement depuis les champs Dosage actif"></div><p class="muted">Calculé depuis les champs « Dosage actif » ci-dessous. Plusieurs dosages sont séparés par /.</p></div><div id="f-specialty-form-wrap"><label class="field-label-inline" for="f-specialty-form">Forme <span class="field-inline-choice"><input type="checkbox" id="f-specialty-form-in-title" ${m.sections?.[0]?.specialtyFormTitle?.showInTitle?"checked":""}> <span>Afficher dans le titre</span></span></label><input id="f-specialty-form" list="memo-forms" value="${esc(m.sections?.[0]?.specialtyFormTitle?.value||m.form||"")}" placeholder="Ex. : comprimé, gélule"></div><div id="f-dci-wrap" class="full"><label>DCI / substances actives et dosages</label><div id="memo-specialty-dose-choice" class="field-inline-choice"><label for="f-dose-in-title" style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="f-dose-in-title"> <span>Afficher le dosage dans le titre</span></label></div><div id="dciEntries"></div><button type="button" id="addDciEntry" class="soft" style="margin-top:8px">+ Ajouter une DCI</button><p class="muted">Une ligne par substance active. Le sel et sa quantité sont facultatifs et apparaîtront en gris conseil. Ne pas confondre la quantité de sel et celle de substance active.</p></div>
  <div class="full explorer-class-custom" id="princeps-editor-wrap"><label for="f-princeps">Princeps</label><input id="f-princeps" list="princeps-suggestions" value="${esc((m.sections?.[0]?.princepsNames||[]).join(', '))}" placeholder="Ex. : Nom de spécialité 1, Nom de spécialité 2" autocomplete="off"><datalist id="princeps-suggestions">${[...new Set(meds.flatMap(x=>x.sections?.[0]?.princepsNames||[]))].sort((a,b)=>a.localeCompare(b,'fr')).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist><div id="memo-princeps-choices" class="memo-princeps-choices"></div><div id="memo-princeps-panel" class="memo-princeps-dialog" hidden></div></div>
@@ -7279,7 +7281,7 @@ function renderEditor(id){
  const metaGrid=editorRoot.querySelector(".admin-meta");
  const nav=document.createElement("nav");nav.className="memo-editor-nav";nav.setAttribute("aria-label","Rubriques de l’éditeur");
  const panels={};
- const tabDefinitions=[["identity","🏷️ Identité"],["general","📖 Informations générales"],["variants",isSpecialiteFiche(m)?"💊 Présentations":"💊 Formes et dosages"],["tracking","📚 Sources et publication"]];
+ const tabDefinitions=[["identity","🏷️ Identité"],["general","📖 Informations générales"],["variants","💊 Présentations"],["tracking","📚 Sources et publication"]];
  tabDefinitions.forEach(([key,label])=>{
   const btn=document.createElement("button");btn.type="button";btn.className="memo-editor-tab";btn.dataset.memoTab=key;btn.textContent=label;btn.setAttribute("aria-controls","memo-panel-"+key);nav.appendChild(btn);
   const panel=document.createElement("section");panel.id="memo-panel-"+key;panel.className="memo-editor-panel";panels[key]=panel;
@@ -7331,6 +7333,10 @@ function renderEditor(id){
  $("f-entry-type").addEventListener("change",showFlags);
  showFlags();
  panels.general.append(sectionHint,sectionsRoot,sectionActions);
+ if(isMolecule(m)){
+ const links=document.createElement("div");links.className="full";links.innerHTML='<h3>Spécialités liées</h3>'+ (meds.filter(x=>isSpecialiteFiche(x)&&!x.deletedAt&&String(moleculeParentId(x))===String(m.id)).map(x=>`<p>${esc(x.name)}</p>`).join("")||'<p class="muted">Aucune spécialité liée.</p>');panels.general.prepend(links);
+ }
+
  if(sectionHeading)sectionHeading.remove();
  const variantHeading=document.createElement("div");variantHeading.className="memo-editor-panel-heading";variantHeading.textContent=isSpecialiteFiche(m)?"Présentations":"Présentations et particularités";
  const variantTitleRow=document.createElement("div");variantTitleRow.className="memo-variant-title-row";
@@ -7344,6 +7350,13 @@ function renderEditor(id){
  }
  const trackingHeading=document.createElement("div");trackingHeading.className="memo-editor-panel-heading";trackingHeading.textContent="Sources, vérification et publication";
  panels.tracking.append(trackingHeading,metaGrid);
+ if(isMolecule(m)){
+  const legacy=document.createElement("details");legacy.className="full";
+  legacy.innerHTML='<summary>Anciennes données — migration manuelle</summary><p class="muted">Les anciennes variantes restent enregistrées. Exporter une copie avant toute réorganisation. Aucun transfert ou effacement automatique.</p><button type="button" id="memo-v186-export">Exporter les données historiques (JSON)</button>';
+  panels.tracking.append(legacy);
+  $("memo-v186-export").onclick=()=>{const payload={molecule:clone(m),variantes:meds.filter(x=>String(moleculeParentId(x))===String(m.id)&&!isSpecialiteFiche(x)).map(clone)};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="memopharm-migration-"+m.id+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ }
+
  const sourceCards=[...sectionsRoot.querySelectorAll(".section-editor")].filter(card=>{
   const index=Number(card.dataset.section),sec=m.sections?.[index];
   return sec&&(sec.id==="sources"||/sources(?:\s+et\s+mise\s+[àa]\s+jour)?/i.test(sec.title||""));
@@ -7394,6 +7407,10 @@ function renderEditor(id){
   $("presentation-editor-wrap").classList.toggle("hidden",isGroupType||isMoleculeType);
   $("molecule-variants-editor").classList.toggle("hidden",!isMoleculeType);
 
+  $("memo-molecule-link").classList.toggle("hidden",isGroupType||isMoleculeType);
+  const variantTab=nav.querySelector('[data-memo-tab="variants"]');
+  variantTab.hidden=isMoleculeType||isGroupType;
+  if(isMoleculeType||isGroupType){if(memoEditorActiveTab==="variants")showMemoTab("general");} 
   $("parent-group-wrap").classList.remove("hidden");
   $("princeps-editor-wrap").classList.toggle("hidden",$("f-entry-type").value!=="dci" && !isMoleculeType);
   $("f-dci-form-wrap").classList.toggle("hidden",$("f-entry-type").value!=="dci");
@@ -7997,15 +8014,16 @@ function renderEditor(id){
  $("editorBackToTop").onclick=()=>{window.scrollTo({top:0,behavior:"smooth"});};
  $("editor").oninput=saveLocalDraft;
  $("editor").onchange=saveLocalDraft;
- $("saveMed").onclick=async()=>{if(isMolecule(m)){variantReadAll();m._variantDrafts=[...variantDrafts.values()].map(clone)}await saveEditor(m.id)};$("duplicateMed").onclick=()=>duplicateMed(m.id);$("deleteMed").onclick=()=>deleteMed(m.id);
+ $("saveMed").onclick=async()=>{if(isMolecule(m)){delete m._variantDrafts;}await saveEditor(m.id)};$("duplicateMed").onclick=()=>duplicateMed(m.id);$("deleteMed").onclick=()=>deleteMed(m.id);
 }
 function readPresentationEditors(m){
+ if(isMolecule(m))return;
  if(isSpecialiteFiche(m)){
   const storage={storageConditions:document.getElementById("f-v90-conditions")?.value.trim()||"",storageDuration:document.getElementById("f-v90-storage-duration")?.value.trim()||"",afterReconstitutionTemperature:document.getElementById("f-v90-after-temperature")?.value||""};
   if(!m.sections?.length)m.sections=[{id:"notes",title:"Notes",type:"text",content:""}];
   m.sections[0].specialtyStorage=storage;
  }
- const cards=[...$("presentationEditors").querySelectorAll("[data-presentation]")];m.presentations=cards.map((card,i)=>{const p={imageUrl:m.presentations?.[i]?.imageUrl||"",tabletImageUrl:m.presentations?.[i]?.tabletImageUrl||"",presentationKind:card.querySelector("[data-pkind]:checked")?.dataset.pkind||"",canSplit:card.querySelector("[data-can-split]")?.checked===true,equalDoses:card.querySelector("[data-can-split]")?.checked===true?(card.querySelector("[data-equal-dose]:checked")?.value==="yes"?true:card.querySelector("[data-equal-dose]:checked")?.value==="no"?false:null):null,canCrush:card.querySelector("[data-can-crush]")?.checked===true,canOpen:card.querySelector("[data-can-open]")?.checked===true,cannotSplit:card.querySelector("[data-cannot-split]")?.checked===true,cannotCrush:card.querySelector("[data-cannot-crush]")?.checked===true,cannotOpen:card.querySelector("[data-cannot-open]")?.checked===true};if(isSpecialiteFiche(m)){const st=m.sections?.[0]?.specialtyStorage||{};p.storageConditions=st.storageConditions??(st.coldStorage?'Conservation au froid':'');p.storageDuration=st.storageDuration??st.afterOpeningDuration??'';p.afterReconstitutionTemperature=st.afterReconstitutionTemperature||'';}else{p.storageConditions=card.querySelector("[data-practical-conditions]")?.value.trim()||"";p.storageDuration=card.querySelector("[data-practical-storage-duration]")?.value.trim()||"";p.afterReconstitutionTemperature=card.querySelector("[data-practical-after-temperature]")?.value||"";}p.regulatoryList=card.querySelector("[data-regulation]")?.value||"";const photoSetting=card.querySelector("[data-practical-photo]")?.value;p.photosensitizingOverride=photoSetting==="yes"?true:photoSetting==="no"?false:null;const mteSetting=card.querySelector("[data-practical-mte]")?.value;p.mteOverride=mteSetting==="yes"?true:mteSetting==="no"?false:null;card.querySelectorAll("[data-show-field]").forEach(input=>p[input.dataset.showField]=input.checked);card.querySelectorAll("[data-pfield]").forEach(input=>p[input.dataset.pfield]=input.value.trim());
+ const cards=[...$("presentationEditors").querySelectorAll("[data-presentation]")];m.presentations=cards.map((card,i)=>{const p={...m.presentations?.[i],imageUrl:m.presentations?.[i]?.imageUrl||"",tabletImageUrl:m.presentations?.[i]?.tabletImageUrl||"",presentationKind:card.querySelector("[data-pkind]:checked")?.dataset.pkind||"",canSplit:card.querySelector("[data-can-split]")?.checked===true,equalDoses:card.querySelector("[data-can-split]")?.checked===true?(card.querySelector("[data-equal-dose]:checked")?.value==="yes"?true:card.querySelector("[data-equal-dose]:checked")?.value==="no"?false:null):null,canCrush:card.querySelector("[data-can-crush]")?.checked===true,canOpen:card.querySelector("[data-can-open]")?.checked===true,cannotSplit:card.querySelector("[data-cannot-split]")?.checked===true,cannotCrush:card.querySelector("[data-cannot-crush]")?.checked===true,cannotOpen:card.querySelector("[data-cannot-open]")?.checked===true};if(isSpecialiteFiche(m)){const st=m.sections?.[0]?.specialtyStorage||{};p.storageConditions=st.storageConditions??(st.coldStorage?'Conservation au froid':'');p.storageDuration=st.storageDuration??st.afterOpeningDuration??'';p.afterReconstitutionTemperature=st.afterReconstitutionTemperature||'';}else{p.storageConditions=card.querySelector("[data-practical-conditions]")?.value.trim()||"";p.storageDuration=card.querySelector("[data-practical-storage-duration]")?.value.trim()||"";p.afterReconstitutionTemperature=card.querySelector("[data-practical-after-temperature]")?.value||"";}p.regulatoryList=card.querySelector("[data-regulation]")?.value||"";const photoSetting=card.querySelector("[data-practical-photo]")?.value;p.photosensitizingOverride=photoSetting==="yes"?true:photoSetting==="no"?false:null;const mteSetting=card.querySelector("[data-practical-mte]")?.value;p.mteOverride=mteSetting==="yes"?true:mteSetting==="no"?false:null;card.querySelectorAll("[data-show-field]").forEach(input=>p[input.dataset.showField]=input.checked);card.querySelectorAll("[data-pfield]").forEach(input=>p[input.dataset.pfield]=input.value.trim());
  const previous=m.presentations?.[i]||{};
  p.clinicalSpecific={...memoV86Clinical(previous)};
  card.querySelectorAll("[data-v86-clinical]").forEach(input=>{p.clinicalSpecific[input.dataset.v86Clinical]=input.value.trim()});
@@ -8463,7 +8481,7 @@ async function saveEditor(id){if(!requireAdmin())return;
    throw new Error('Enregistrement bloqué : les métadonnées de la fiche molécule ont été altérées.');
   }
   if(m.entry_type==='variant')throw new Error('Une présentation doit être modifiée depuis sa fiche molécule, dans Formes et dosages.');
-  const variants=prepareMoleculeVariants(m);
+  const variants=null; // V186 : aucune écriture ni suppression des variantes historiques.
   // Les variantes sont des lignes Supabase distinctes : les retirer de l'interface
   // ne les efface pas à lui seul. Identifier uniquement les anciennes variantes
   // qui appartiennent à CETTE molécule et qui sont absentes du nouveau brouillon.
