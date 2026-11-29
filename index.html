@@ -7339,7 +7339,7 @@ function renderEditor(id){
  }
 
  if(sectionHeading)sectionHeading.remove();
- const variantHeading=document.createElement("div");variantHeading.className="memo-editor-panel-heading";variantHeading.textContent=isSpecialiteFiche(m)?"Présentations":"Présentations et particularités";
+ const variantHeading=document.createElement("div");variantHeading.className="memo-editor-panel-heading";variantHeading.textContent="Présentations";
  const variantTitleRow=document.createElement("div");variantTitleRow.className="memo-variant-title-row";
  variantTitleRow.appendChild(variantHeading);
  panels.variants.append(variantTitleRow,variantsWrap,presentationWrap);
@@ -7356,6 +7356,8 @@ function renderEditor(id){
   const legacy=document.createElement("details");legacy.className="full";
   legacy.innerHTML='<summary>Anciennes données — migration manuelle</summary><p class="muted">Les anciennes variantes restent enregistrées. Exporter une copie avant toute réorganisation. Aucun transfert ou effacement automatique.</p><button type="button" id="memo-v186-export">Exporter les données historiques (JSON)</button>';
   panels.tracking.append(legacy);
+  const oldVariants=meds.filter(x=>!x.deletedAt&&String(moleculeParentId(x))===String(m.id)&&["variant","dci"].includes(x.entry_type));
+  const summary=document.createElement("p");summary.textContent=oldVariants.length?oldVariants.length+" ancienne(s) présentation(s) conservée(s) : "+oldVariants.map(x=>[x.form,x.dosage].filter(Boolean).join(" — ")).join(" ; "):"Aucune ancienne présentation liée.";legacy.prepend(summary);
   $("memo-v186-export").onclick=()=>{const payload={molecule:clone(m),variantes:meds.filter(x=>String(moleculeParentId(x))===String(m.id)&&!isSpecialiteFiche(x)).map(clone)};const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="memopharm-migration-"+m.id+".json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  }
 
@@ -7375,6 +7377,7 @@ function renderEditor(id){
  editorRoot.appendChild(footer);
  $("memo-editor-save-bottom").onclick=()=>$("saveMed").click();
  const showMemoTab=(key)=>{
+  if(key==="variants"&&$("f-entry-type").value!=="specialite")key="general";
   memoEditorActiveTab=panels[key]?key:"identity";
   tabDefinitions.forEach(([id])=>{
    panels[id].hidden=id!==memoEditorActiveTab;
@@ -7412,6 +7415,7 @@ function renderEditor(id){
   $("memo-molecule-link").classList.toggle("hidden",isGroupType||isMoleculeType);
   const variantTab=nav.querySelector('[data-memo-tab="variants"]');
   variantTab.hidden=isMoleculeType||isGroupType;
+  variantTab.style.display=variantTab.hidden?"none":"";
   if(isMoleculeType||isGroupType){if(memoEditorActiveTab==="variants")showMemoTab("general");} 
   $("parent-group-wrap").classList.remove("hidden");
   $("princeps-editor-wrap").classList.toggle("hidden",$("f-entry-type").value!=="dci" && !isMoleculeType);
@@ -7461,6 +7465,7 @@ function renderEditor(id){
  // restent indépendants techniquement, mais se gèrent depuis la fiche molécule.
  // V16 : édition unifiée des formes et dosages, une présentation active.
  const variantDrafts=new Map();
+ const explicitlyRemovedVariants=new Set();
  const variantRoot=$("variant-editors");
  const variantHost=$("molecule-variants-editor");
  variantHost.querySelector('h3')?.remove();
@@ -7801,7 +7806,7 @@ function renderEditor(id){
    if(!confirm('Supprimer la variante « '+variantLabel(child)+' » et tous ses médicaments commerciaux ?\n\nLa suppression définitive dans Supabase aura lieu quand tu enregistreras la fiche molécule.'))return;
    // Sauvegarder les champs de la variante active avant de changer la liste.
    variantReadAll();
-   variantDrafts.delete(id);
+   explicitlyRemovedVariants.add(String(id));variantDrafts.delete(id);
    pendingPresentationPhotos.delete(id);pendingTabletPhotos.delete(id);
    if(variantActiveId===id)variantActiveId=String(variantDrafts.keys().next().value||'');
    variantOpenSection=null;variantCommercialIndex=0;
@@ -7861,12 +7866,12 @@ function renderEditor(id){
    if([...variantDrafts.values()].some(x=>x.sections?.some(sec=>sec.memoImportedFrom===String(source.id))))continue;
    const draft=clone(source);draft.id=crypto.randomUUID();draft.entry_type='variant';draft.published=false;
    memoOrganizeVariantSections(draft);
-   const meta=draft.sections.find(sec=>sec.id==='variant-meta');meta.moleculeParentId=String(m.id);meta.memoImportedFrom=String(source.id);
+   const meta=draft.sections.find(sec=>sec.id==='variant-meta');for(const sec of draft.sections)delete sec.moleculeParentId;meta.moleculeParentId=String(m.id);meta.memoImportedFrom=String(source.id);
    variantDrafts.set(String(draft.id),draft);variantActiveId=String(draft.id);count++;
   }
   variantRender();toast(count+' présentation(s) copiée(s). Enregistre pour conserver les copies.');
  };
- initialVariants.forEach(x=>{
+ if(isSpecialiteFiche(m))initialVariants.forEach(x=>{
   const draft=clone(x);
   // Normaliser seulement la copie de travail ; aucune écriture SQL avant Enregistrer.
   draft.entry_type='variant';
@@ -8037,7 +8042,7 @@ function renderEditor(id){
  $("editorBackToTop").onclick=()=>{window.scrollTo({top:0,behavior:"smooth"});};
  $("editor").oninput=saveLocalDraft;
  $("editor").onchange=saveLocalDraft;
- $("saveMed").onclick=async()=>{if(isMolecule(m)){delete m._variantDrafts;}else if($("f-entry-type").value==="specialite"){variantReadAll();m._variantDrafts=[...variantDrafts.values()].map(clone)}await saveEditor(m.id)};$("duplicateMed").onclick=()=>duplicateMed(m.id);$("deleteMed").onclick=()=>deleteMed(m.id);
+ $("saveMed").onclick=async()=>{if(isMolecule(m)){delete m._variantDrafts;}else if($("f-entry-type").value==="specialite"){variantReadAll();m._variantDrafts=[...variantDrafts.values()].map(clone);m._explicitlyRemovedVariants=[...explicitlyRemovedVariants]}await saveEditor(m.id)};$("duplicateMed").onclick=()=>duplicateMed(m.id);$("deleteMed").onclick=()=>deleteMed(m.id);
 }
 function readPresentationEditors(m){
  if(isMolecule(m))return;
@@ -8510,6 +8515,7 @@ async function saveEditor(id){if(!requireAdmin())return;
   // qui appartiennent à CETTE molécule et qui sont absentes du nouveau brouillon.
   const retainedVariantIds=new Set((variants||[]).map(child=>String(child.id)));
   const removedVariantIds=variants===null?[]:meds.filter(child=>
+   (m._explicitlyRemovedVariants||[]).includes(String(child.id))&&
    isVariantFiche(child)&&String(moleculeParentId(child))===String(m.id)&&
    !retainedVariantIds.has(String(child.id))
   ).map(child=>String(child.id));
@@ -8534,6 +8540,7 @@ async function saveEditor(id){if(!requireAdmin())return;
    selectedId=m.id;
   }
   delete m._variantDrafts;
+  delete m._explicitlyRemovedVariants;
   clearLocalDraft();
   detailLocation(id);renderDetail();
   // Après la sauvegarde, afficher le début de la fiche qui vient d'être modifiée.
