@@ -2770,8 +2770,20 @@ const MEMO_MOLECULE_TEMPLATE=[
  {id:"effets",title:"🌀 Effets indésirables",type:"text",content:"",enabled:true},
  {id:"interactions",title:MEMO_SAFETY_TITLE,type:"text",content:MEMO_SAFETY_HEADINGS,enabled:true}
 ];
+const MEMO194_EXTRA_SECTIONS=[
+ {id:"pharmacocinetique",title:"📈 Pharmacocinétique",type:"text",content:"",enabled:true},
+ {id:"contre-indications",title:"⛔ Contre-indications",type:"text",content:"",enabled:true},
+ {id:"precautions-emploi",title:"🛡️ Mises en garde et précautions d’emploi",type:"text",content:"",enabled:true},
+ {id:"surveillance",title:"📋 Surveillance du traitement",type:"text",content:"",enabled:true},
+ {id:"prescription-delivrance",title:"📄 Conditions de prescription et de délivrance",type:"text",content:"",enabled:true}
+];
+function memo194Template(kind){
+ const ids=kind==='molecule'?['alerte-delivrance','coup-oeil','conseils-comptoir','indications','mecanisme','pharmacocinetique','posologie','contre-indications','precautions-emploi','interactions','effets','surveillance','sources']:['alerte-delivrance','coup-oeil','conseils-comptoir','indications','posologie','age','prise','oubli','contre-indications','precautions-emploi','manipulation','conservation','prescription-delivrance','sources'];
+ return ids.map(id=>{const t=[...DEFAULT_SECTIONS,...MEMO194_EXTRA_SECTIONS].find(x=>x.id===id);return {...clone(t),content:id==='sources'?t.content:''}});
+}
 function memoUpgradeMoleculeSections(sections,entryType,force=false){
  if(!Array.isArray(sections))return sections;
+ if(sections.some(s=>s?.memo194Template))return sections;
  if(!force&&(entryType!=="dci"||!sections.some(s=>s?.moleculeRoot)))return sections;
  const original=sections.map(s=>({...s}));
  const oldGlance=[DEFAULT_SECTIONS.find(s=>s.id==="coup-oeil")?.content,
@@ -3505,7 +3517,7 @@ function explorerSearchMatches(query){
  const entries=publicMeds(),byId=new Map(entries.map(m=>[String(m.id),m]));
  const output=[];
  const genericWords=new Set(['dans','avec','pour','sans','selon','prise','fiche','communes','communs','points','medicamenteuses','therapeutiques']);
- const vocabulary=[...DEFAULT_SECTIONS,...GROUP_SECTIONS,...entries.flatMap(m=>m.sections||[])].filter(s=>!isDocumentationSection(s));
+ const vocabulary=[...DEFAULT_SECTIONS,...MEMO194_EXTRA_SECTIONS,...GROUP_SECTIONS,...entries.flatMap(m=>m.sections||[])].filter(s=>!isDocumentationSection(s));
  const sectionLabelMatch=(sec,t)=>{
   if(['poso','posologie'].includes(t))return norm(sec.id+' '+sec.title).includes('posologie');
   if(t==='prise')return sec.id==='prise';
@@ -4981,7 +4993,7 @@ function memoReproBadges(m){
   const description=label+' : '+labels[r.status];
   const note=r.note?`<span class="memo-repro-tip-note">${memoReproRichNote(r.note)}</span>`:'<span class="memo-repro-tip-note">Aucune précision renseignée.</span>';
   const date=r.checked?`Vérifié le ${esc(r.checked)}`:'Date de vérification non renseignée';
-  const tip=`<span class="memo-repro-tooltip" role="tooltip"><span class="memo-repro-tip-title">${esc(label)} · ${esc(labels[r.status])}</span>${note}${memo193Origin(m,key)}<span class="memo-repro-tip-meta">${date}</span><span class="memo-repro-tip-action">${url?'Cliquer pour consulter la source':'Lien source non renseigné'}</span></span>`;
+  const tip=`<span class="memo-repro-tooltip" role="tooltip"><span class="memo-repro-tip-title">${esc(label)} · ${esc(labels[r.status])}</span>${note}<span class="memo-repro-tip-meta">${date}</span><span class="memo-repro-tip-action">${url?'Cliquer pour consulter la source':'Lien source non renseigné'}</span></span>`;
   return `<a class="memo-repro" data-state="${esc(r.status)}" ${url?`href="${esc(url)}" target="_blank" rel="noopener noreferrer"`:'tabindex="0" role="img"'} aria-label="${esc(description)}${url?' — ouvrir la source':' — source non disponible'}"><span class="memo-repro-icon lucide-official ${icon}" aria-hidden="true"></span>${tip}</a>`;
  }).join('')+'</div>';
 }
@@ -5016,7 +5028,7 @@ function memoV67Alerts(m,p=null,rootOverride=null){
   const tag=url?'a':'span';
   const attrs=url?` href="${esc(url)}" target="_blank" rel="noopener noreferrer"`:' tabindex="0"';
   const tip=url?'Ouvrir la source renseignée ↗':'Aucun lien renseigné : modifier la fiche pour ajouter une source';
-  return `<${tag} class="memo-v67-alert memo-v69-${kind}${kind==='vigilance'?` memo-driving-${level}`:''}"${attrs} aria-label="${esc(title)}${url?' — ouvrir la source (nouvel onglet)':kind==='vigilance'?'':' — source non renseignée'}"${kind==='vigilance'?'':` title="${esc(title)}${url?' — consulter la source':''}"`}>${kind==='vigilance'?`<svg width="46" height="46" viewBox="0 0 100 90" aria-hidden="true"><path d="M50 7 L94 82 H6 Z" fill="white" stroke="${({1:'#d4a900',2:'#e77d20',3:'#d62932'})[level]||'#777'}" stroke-width="8" stroke-linejoin="round"/><g transform="translate(0 4)"><path d="M25 57 Q25 50 36 48 L45 39 Q55 35 65 40 L75 49 Q82 50 81 60 L77 64 H26 Z" fill="#171717"/><path d="M40 48 L48 41 H54 V48 Z M58 41 H63 L71 48 H58 Z" fill="white"/><circle cx="36" cy="63" r="7" fill="#171717" stroke="white" stroke-width="2"/><circle cx="70" cy="63" r="7" fill="#171717" stroke="white" stroke-width="2"/></g></svg>`:kind==='photo'?'<span class="memo-v67-sun" aria-hidden="true"></span>':`<span class="memo-v67-mte">${label}</span>`}<span class="memo-repro-tooltip" role="tooltip"><span class="memo-repro-tip-title">${esc(title)}</span><span class="memo-repro-tip-note">${kind==='vigilance'?`<em>${esc(drivingTip[0])}</em><br><strong>${esc(drivingTip[1])}</strong> ${esc(drivingTip[2])}`:url?'Lien personnalisé enregistré dans cette fiche.':'Aucune source définie pour ce badge.'}</span>${memo193Origin(root,kind)}${kind!=='vigilance'||url?`<span class="memo-repro-tip-action">${tip}</span>`:''}</span></${tag}>`;
+  return `<${tag} class="memo-v67-alert memo-v69-${kind}${kind==='vigilance'?` memo-driving-${level}`:''}"${attrs} aria-label="${esc(title)}${url?' — ouvrir la source (nouvel onglet)':kind==='vigilance'?'':' — source non renseignée'}"${kind==='vigilance'?'':` title="${esc(title)}${url?' — consulter la source':''}"`}>${kind==='vigilance'?`<svg width="46" height="46" viewBox="0 0 100 90" aria-hidden="true"><path d="M50 7 L94 82 H6 Z" fill="white" stroke="${({1:'#d4a900',2:'#e77d20',3:'#d62932'})[level]||'#777'}" stroke-width="8" stroke-linejoin="round"/><g transform="translate(0 4)"><path d="M25 57 Q25 50 36 48 L45 39 Q55 35 65 40 L75 49 Q82 50 81 60 L77 64 H26 Z" fill="#171717"/><path d="M40 48 L48 41 H54 V48 Z M58 41 H63 L71 48 H58 Z" fill="white"/><circle cx="36" cy="63" r="7" fill="#171717" stroke="white" stroke-width="2"/><circle cx="70" cy="63" r="7" fill="#171717" stroke="white" stroke-width="2"/></g></svg>`:kind==='photo'?'<span class="memo-v67-sun" aria-hidden="true"></span>':`<span class="memo-v67-mte">${label}</span>`}<span class="memo-repro-tooltip" role="tooltip"><span class="memo-repro-tip-title">${esc(title)}</span><span class="memo-repro-tip-note">${kind==='vigilance'?`<em>${esc(drivingTip[0])}</em><br><strong>${esc(drivingTip[1])}</strong> ${esc(drivingTip[2])}`:url?'Lien personnalisé enregistré dans cette fiche.':'Aucune source définie pour ce badge.'}</span>${kind!=='vigilance'||url?`<span class="memo-repro-tip-action">${tip}</span>`:''}</span></${tag}>`;
  }).join('');
 }
 function memoV103DurationLabel(value){
@@ -7173,7 +7185,8 @@ function scrollToNewEditor(){
 function addMedication(){
  showView("home");$("searchLayout").classList.remove("hidden");
  if(!admin){toast("Connecte-toi pour ajouter une fiche");return}
- const m={id:crypto.randomUUID(),name:"Nouvelle fiche",dosage:"",dci:"",entry_type:"specialite",parent_dci:"",presentations:[],category:"Autres",form:"",aliases:"",status:"À vérifier",updated:"",source:"",published:false,sections:clone(DEFAULT_SECTIONS)};
+ const m={id:crypto.randomUUID(),name:"Nouvelle fiche",dosage:"",dci:"",entry_type:"specialite",parent_dci:"",presentations:[],category:"Autres",form:"",aliases:"",status:"À vérifier",updated:"",source:"",published:false,sections:memo194Template("specialite")};
+ m.sections[0].memo194Template=true;
  meds.unshift(m);selectedId=m.id;openedSearchFiche=true;renderFilters();renderResults();renderEditor(m.id);saveLocalDraft();scrollToNewEditor();
 }
 // Modèle commun à tous les groupes et sous-groupes : rubriques du groupe Antibiotiques.
@@ -7505,7 +7518,13 @@ function renderEditor(id){
   if($("f-entry-type").value==="molecule"){
    captureEditorFields(m);
    m.sections[0].moleculeRoot=true;
-   m.sections=memoUpgradeMoleculeSections(m.sections,"dci",true);
+   if(m.sections.some(s=>s.memo194Template)){
+    const prior=m.sections;const next=memo194Template("molecule");
+    m.sections=next.map(t=>({...t,...(prior.find(s=>s.id===t.id)||{})}));
+    const ids=new Set(next.map(s=>s.id));
+    m.sections.push(...prior.filter(s=>!ids.has(s.id)&&(String(s.content||'').trim()||s.sharedFromMedId||String(s.id).startsWith('custom-'))));
+    m.sections[0].memo194Template=true;m.sections[0].moleculeRoot=true;
+   }else m.sections=memoUpgradeMoleculeSections(m.sections,"dci",true);
    $("sectionEditors").innerHTML=memoEditorVisibleSections(m);
   }
  toggleType();
@@ -8371,7 +8390,7 @@ function memoSectionCleanTitle(title){
 function memoSectionIsPlaceholder(section){
  const content=String(section?.content||"").trim();
  if(!content)return true;
- const defaults=[...DEFAULT_SECTIONS,...GROUP_SECTIONS,...MEMO_MOLECULE_TEMPLATE];
+ const defaults=[...DEFAULT_SECTIONS,...GROUP_SECTIONS,...MEMO_MOLECULE_TEMPLATE,...MEMO194_EXTRA_SECTIONS];
  return defaults.some(d=>d.id===section?.id&&String(d.content||"").trim()===content);
 }
 function memoEditorVisibleSections(m){
