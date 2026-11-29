@@ -4975,7 +4975,7 @@ function memoSetupDetailCips(){
 }
 
 
-function memo193Parent(m){return isSpecialiteFiche(m)?publicMeds().find(x=>isMolecule(x)&&String(x.id)===String(moleculeParentId(m))):null}
+function memo193Parent(m){return m&&isSpecialiteFiche(m)?publicMeds().find(x=>isMolecule(x)&&String(x.id)===String(moleculeParentId(m))):null}
 function memo193Mode(m,k){const mode=m?.sections?.[0]?.badgeInheritance?.[k];if(mode==='local'||mode==='inherit')return mode;const r=m?.sections?.[0]?.reproSafety?.[k];return (r&&(r.status&&r.status!=='non-renseigne'||r.note||r.source||r.checked)||memoRawFlags(m)[k]===true||memoRawBadgeLinks(m)[k])?'local':'inherit'}
 function memo193Inherited(m,k){return !!memo193Parent(m)&&memo193Mode(m,k)==='inherit'}
 function memo193ModeField(m,k){return isSpecialiteFiche(m)?`<label style="display:block;margin:8px 0;font-size:.85rem">Provenance <select data-badge-inheritance="${k}"><option value="inherit" ${memo193Mode(m,k)==='inherit'?'selected':''}>Hériter de la molécule</option><option value="local" ${memo193Mode(m,k)==='local'?'selected':''}>Personnaliser</option></select><small>Les valeurs locales sont conservées. Vérifier l’applicabilité à la spécialité.</small></label>`:''}
