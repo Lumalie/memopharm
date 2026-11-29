@@ -2793,7 +2793,11 @@ function restoreLocalDraft(){
 // conservée masquée pour que les données puissent être récupérées si besoin.
 // V116.70 : modèle concis des fiches molécules. Les contenus personnalisés
 // sont conservés ; les anciennes rubriques sont masquées plutôt que supprimées.
-const MEMO_MOLECULE_GLANCE="__C’est quoi ?__\n\n__Comment ça marche ?__\n\n__Comment ça se prend ?__";
+const MEMO_MOLECULE_GLANCE="__C’est quoi ?__\n\n__Comment ça marche ?__\n\n__Dans quels cas l’utilise-t-on ?__";
+const memo213OldGlance="__C’est quoi ?__\n\n__Comment ça marche ?__\n\n__Comment ça se prend ?__";
+function memo213Glance(m){return isGroup(m)?"__C’est quoi ?__\n\n__Quelles sont leurs caractéristiques communes ?__\n\n__Qu’est-ce qui les différencie ?__":isMolecule(m)?MEMO_MOLECULE_GLANCE:"__À quoi ça sert ?__\n\n__Comment ça se prend ?__\n\n__Quelles particularités retenir ?__";}
+function memo213Prepare(m){const g=m.sections?.find(x=>x.id==='coup-oeil');if(!g)return;const v=String(g.content||'').trim();if(!v||v===memo213OldGlance||v===MEMO_MOLECULE_GLANCE||v===memo213Glance({entry_type:'groupe'})||v===memo213Glance({entry_type:'specialite'})||[DEFAULT_SECTIONS,GROUP_SECTIONS].some(a=>v===a.find(x=>x.id==='coup-oeil')?.content))g.content=memo213Glance(m);}
+
 const MEMO_INLINE_TABLE="[[memo-inline-table:";
 const MEMO_MOLECULE_POSOLOGY=" | Adulte | Enfant\n |  | \n |  | ";
 const MEMO_SAFETY_HEADINGS="**⛔ Contre-indications**\\n\\n**🟡 Précautions d’emploi**\\n\\n**💊 Interactions médicamenteuses**";
@@ -3371,10 +3375,11 @@ function explorerBadgeVisible(m,kind){
  const setting=(m.sections||[])[0]?.explorerVisibility;
  return setting?.[kind]!==false;
 }
-function explorerClasses(m){
+function memo213LocalClasses(m){
  const extras=(m.sections||[])[0]?.explorerExtraClasses;
  return [...new Set([m.category,...(Array.isArray(extras)?extras:[])].map(x=>String(x||"").trim()).filter(x=>x&&(x!=="Autres"||m.sections?.[0]?.explicitOtherClass===true)))];
 }
+function explorerClasses(m){const local=memo213LocalClasses(m);const p=memo193Parent(m);return p&&m.sections?.[0]?.memo213ClassMode!=='local'?[...new Set([...memo213LocalClasses(p),...local])]:local;}
 function explorerClassVisible(m,name){
  const hidden=(m.sections||[])[0]?.explorerHiddenClasses;
  return !(Array.isArray(hidden)&&hidden.includes(name));
@@ -7361,7 +7366,7 @@ function renderEditor(id){
   const matches=GROUP_SECTIONS.every((t,i)=>core[i]?.id===t.id&&core[i]?.title===t.title&&core[i]?.type===t.type);
   if(!matches)applyGroupTemplate(m);
  }
- ensurePriorityCards(m);
+ ensurePriorityCards(m);memo213Prepare(m);
  editorId=id;editorLocation(id);
  $("detail").classList.add("hidden");$("editor").classList.remove("hidden");
  $("editor").innerHTML=`<div class="detailtop"><div><h2>${!m.published && m.name==="Nouvelle fiche"?"Nouvelle fiche":"Modifier la fiche"}</h2><div class="muted">Clique sur Enregistrer pour synchroniser les changements avec Supabase.</div></div><div class="editor-top-actions"><button type="button" id="backBtn">Retour à la fiche</button><button type="button" class="primary" id="saveMed">Enregistrer</button><button type="button" id="duplicateMed">Dupliquer</button><button type="button" class="danger" id="deleteMed">Supprimer la fiche</button></div></div>
@@ -7372,7 +7377,7 @@ function renderEditor(id){
   <div class="full" id="parent-group-wrap"><label for="f-parent-group">Groupe parent (facultatif)</label><select id="f-parent-group"><option value="">Aucun groupe</option>${groupOptions(m).map(g=>`<option value="${esc(g.id)}" ${parentGroupId(m)===g.id?"selected":""}>${esc(g.name)} — ${esc(g.category)}</option>`).join("")}</select><div class="muted" id="group-parent-help">Choisis librement un groupe parent, quelle que soit sa classe thérapeutique.</div></div>
   <div><label id="f-name-label" for="f-name">Nom de la spécialité</label><input id="f-name" value="${esc(m.name)}" placeholder="Ex. : Tardyferon"></div><div id="f-dci-form-wrap"><label class="field-label-inline" for="f-dci-form">Forme pharmaceutique <span class="field-inline-choice"><input type="checkbox" data-explorer-visibility="forms" ${explorerBadgeVisible(m,"forms")?"checked":""} aria-label="Afficher la forme pharmaceutique dans Explorer"> <span>Afficher dans Explorer</span></span></label><input id="f-dci-form" data-memo-kind="form" list="memo-forms" value="${esc(m.sections?.[0]?.dciForm||m.form||"")}" placeholder="Ex. : Comprimé, gélule, solution buvable"></div><div id="f-dose-title-wrap" class="full hidden"></div><div id="f-dosage-wrap"><label class="field-label-inline" for="f-dosage">Dosage <span class="field-inline-choice"><span>Calcul automatique</span></span></label><div class="dosage-fields"><input id="f-dosage" value="${esc((ingredientInfo(m)?.entries||[]).map(e=>String(e.dose||" ").trim()).filter(Boolean).join("/")||m.dosage||"")}" readonly aria-label="Dosage calculé depuis les DCI" title="Calculé automatiquement depuis les champs Dosage actif"></div><p class="muted">Calculé depuis les champs « Dosage actif » ci-dessous. Plusieurs dosages sont séparés par /.</p></div><div id="f-specialty-form-wrap"><label class="field-label-inline" for="f-specialty-form">Forme <span class="field-inline-choice"><input type="checkbox" id="f-specialty-form-in-title" ${m.sections?.[0]?.specialtyFormTitle?.showInTitle?"checked":""}> <span>Afficher dans le titre</span></span></label><input id="f-specialty-form" list="memo-forms" value="${esc(m.sections?.[0]?.specialtyFormTitle?.value||m.form||"")}" placeholder="Ex. : comprimé, gélule"></div><div id="f-dci-wrap" class="full"><label>DCI / substances actives et dosages</label><div id="memo-specialty-dose-choice" class="field-inline-choice"><label for="f-dose-in-title" style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="f-dose-in-title"> <span>Afficher le dosage dans le titre</span></label></div><div id="dciEntries"></div><button type="button" id="addDciEntry" class="soft" style="margin-top:8px">+ Ajouter une DCI</button><p class="muted">Une ligne par substance active. Le sel et sa quantité sont facultatifs et apparaîtront en gris conseil. Ne pas confondre la quantité de sel et celle de substance active.</p></div>
  <div class="full explorer-class-custom" id="princeps-editor-wrap"><label for="f-princeps">Princeps renseignés</label><input id="f-princeps" list="princeps-suggestions" value="${esc((m.sections?.[0]?.princepsNames||[]).join(', '))}" placeholder="Ex. : Nom de spécialité 1, Nom de spécialité 2" autocomplete="off"><datalist id="princeps-suggestions">${[...new Set(meds.flatMap(x=>x.sections?.[0]?.princepsNames||[]))].sort((a,b)=>a.localeCompare(b,'fr')).map(x=>`<option value="${esc(x)}"></option>`).join('')}</datalist><div id="memo-princeps-choices" class="memo-princeps-choices"></div><div id="memo-princeps-panel" class="memo-princeps-dialog" hidden></div></div>
- <div class="full explorer-class-custom"><label class="explorer-section-heading" for="f-extra-classes">Classe·s thérapeutique·s</label><input id="f-extra-classes" list="class-suggestions" value="${esc(explorerClasses(m).filter(t=>t!=="Autres"||m.sections?.[0]?.explicitOtherClass===true).join(", "))}" placeholder="Ex. : Antibiotiques, Pénicillines" autocomplete="off"><datalist id="class-suggestions">${[...new Set(meds.flatMap(explorerClasses))].sort((a,b)=>a.localeCompare(b,"fr")).map(t=>`<option value="${esc(t)}"></option>`).join("")}</datalist><div id="explorer-class-choices" class="explorer-class-choices"></div></div>
+ <div class="full explorer-class-custom"><label class="explorer-section-heading" for="f-extra-classes">Classe·s thérapeutique·s</label><input id="f-extra-classes" list="class-suggestions" value="${esc(memo213LocalClasses(m).filter(t=>t!=="Autres"||m.sections?.[0]?.explicitOtherClass===true).join(", "))}" placeholder="Ex. : Antibiotiques, Pénicillines" autocomplete="off"><datalist id="class-suggestions">${[...new Set(meds.flatMap(explorerClasses))].sort((a,b)=>a.localeCompare(b,"fr")).map(t=>`<option value="${esc(t)}"></option>`).join("")}</datalist><div id="explorer-class-choices" class="explorer-class-choices"></div></div>
  <div class="full explorer-class-custom"><label class="explorer-section-heading" for="f-indications">Indication·s thérapeutique·s</label><input id="f-indications" list="indication-suggestions" value="${esc(indicationTags(m).join(", "))}" placeholder="Ex. : Infection bactérienne, Carence en fer" autocomplete="off"><datalist id="indication-suggestions">${[...new Set(meds.flatMap(indicationTags))].sort((a,b)=>a.localeCompare(b,"fr")).map(t=>`<option value="${esc(t)}"></option>`).join("")}</datalist><div id="explorer-indication-choices" class="explorer-class-choices"></div></div>
  ${memoBadgeSourceEditor(m)}
  
@@ -8158,6 +8163,7 @@ function renderEditor(id){
   classificationFields.forEach(id=>{const el=$(id);if(el){el.disabled=!!(special&&classificationInherit&&p);}});
   classificationHost.dataset.memo211Classification=classificationInherit?'inherit':'local';
  };
+ const classMode=document.createElement('button');classMode.type='button';classMode.className='memo211-toggle';layoutFields.classes.append(classMode);let classLocal=m.sections?.[0]?.memo213ClassMode==='local';const updateClassMode=()=>{classMode.hidden=$('f-entry-type').value!=='specialite';classMode.textContent=classLocal?'Classes locales uniquement — activer l’héritage':'Classes héritées + ajouts locaux — personnaliser';layoutFields.classes.dataset.memo213ClassMode=classLocal?'local':'inherit';};classMode.onclick=()=>{classLocal=!classLocal;updateClassMode()};$('f-entry-type').addEventListener('change',updateClassMode);updateClassMode();
  classificationMode.onclick=()=>{if(!classificationInherit)localClassification=classificationFields.map(id=>$(id)?.value||'');classificationInherit=!classificationInherit;if(!classificationInherit)classificationFields.forEach((id,i)=>{const el=$(id);if(el){el.value=localClassification[i];el.dispatchEvent(new Event('input',{bubbles:true}));}});refreshClassification()};
  parentRef?.addEventListener('change',()=>{inheritRefresh.forEach(f=>f());refreshClassification()});$('f-entry-type').addEventListener('change',()=>{inheritRefresh.forEach(f=>f());refreshClassification()});refreshClassification();
 
@@ -8641,6 +8647,7 @@ function captureEditorFields(m){
  }
  m.sections[0].explorerVisibility=Object.fromEntries([...$("editor").querySelectorAll("[data-explorer-visibility]")].filter(input=>!input.closest(".hidden")).map(input=>[input.dataset.explorerVisibility,input.checked]));
  if(kind==="specialite")m.sections[0].memo211Classification=$("f-parent-group")?.closest(".memo203-classification")?.dataset.memo211Classification||"local";
+ if(kind==="specialite")m.sections[0].memo213ClassMode=$("f-extra-classes")?.closest(".explorer-class-custom")?.dataset.memo213ClassMode||"inherit";
  const classes=[...new Set((get("f-extra-classes")||"").split(",").map(t=>t.trim()).filter(Boolean))];
  m.category=classes[0]||"Autres";
  m.sections[0].explicitOtherClass=classes.includes("Autres");
@@ -9980,5 +9987,5 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 #editor .memo211-toggle{font-size:.78rem;padding:4px 8px;min-height:0;border-radius:999px;color:#286579;background:#fff;margin:5px 0;border:1px solid #bfd5de}
 #editor .memo211-summary{font-size:.85rem;background:#f7fafb;border-radius:8px;padding:10px;overflow-wrap:anywhere;white-space:pre-line}
 #editor .memo211-summary small{display:block;color:#526e79;margin-top:5px}
-</style><style>/* V212 */ .memo212-ingredient-link{color:#803f95!important;text-decoration:underline;text-underline-offset:2px;font-style:normal!important}</style></body></html>
+</style><style>/* V212 */ .memo212-ingredient-link{color:#803f95!important;text-decoration:underline;text-underline-offset:2px;font-style:normal!important}</style><style>/* V213 */ #detail .priority-alert{position:relative} #detail .priority-alert>.memo-edit-rubric{position:absolute;top:12px;right:12px;margin:0} #detail .priority-alert:has(>.memo-edit-rubric){padding-inline:48px} #detail .group-glance h3{display:flex;align-items:center;justify-content:space-between} #detail .group-glance h3>.memo-edit-rubric{margin-left:auto}</style></body></html>
 
