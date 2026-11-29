@@ -5548,15 +5548,14 @@ function memoEditSelectedCommercial(molecule,child){
  const chosen=memoV116CommercialChosen(child);
  const index=chosen?Number(String(chosen.key).split(':')[0]):0;
  molecule._variantUi={activeId:String(child.id),subtab:'commerciaux',commercialIndex:Number.isFinite(index)?index:0};
+ try{sessionStorage.setItem('memopharm:selected-variant:'+String(molecule.id),String(child.id))}catch{}
  renderEditor(molecule.id);
- const tab=$('editor').querySelector('[data-editor-tab="variants"], [data-memo-editor-tab="variants"]');
+ const tab=$('editor').querySelector('[data-memo-tab="variants"]');
  if(tab)tab.click();
- else {
-  const fallback=[...$('editor').querySelectorAll('button')].find(b=>/formes et dosages/i.test(b.textContent||''));
-  if(fallback)fallback.click();
- }
- const target=$('editor').querySelector('[data-variant-commercial-root]');
- if(target){target.scrollIntoView({block:'center',behavior:'instant'});const focus=target.querySelector('[data-pfield="name"]')||target.querySelector('[data-pfield="lab"]');if(focus)focus.focus({preventScroll:true})}
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const target=$('editor').querySelector('[data-variant-commercial-root]')||$('editor').querySelector('.memo-v16-editor');
+  if(target)target.scrollIntoView({block:'start',behavior:'auto'});
+ }));
 }
 function memoV44Banner(panel,child,title){
  const chosen=memoV44Chosen(child),pack=chosen?.pack||"";
