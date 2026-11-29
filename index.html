@@ -5722,15 +5722,15 @@ function memoStorageBadgeItems(st){
  const duration=String(st.storageDuration||st.afterOpeningDuration||'').trim();
  // Ne pas afficher les informations générales avant ouverture comme après reconstitution.
  const isReconstitution=/reconstitu|prépar/i.test(duration);
- if(!mode&&!isReconstitution)return '';
+ if(!mode&&!duration)return '';
  const temperature=mode==='ambient'?{css:'ambient',label:'Température ambiante',tip:'À conserver à température ambiante',svg:MEMO_STORAGE_SUN}:mode==='fridge'?{css:'fridge',label:'2–8 °C',tip:'À conserver au réfrigérateur — entre 2 °C et 8 °C',svg:MEMO_STORAGE_SNOW}:null;
  // Même structure que les badges grossesse/allaitement : icône seule et infobulle.
  const tempBadge=temperature?`<span class="memo-repro memo-after-badge memo-after-badge-${temperature.css}" tabindex="0" role="img" aria-label="${esc(temperature.tip)}"><span class="memo-after-icon" aria-hidden="true">${temperature.svg}</span><span class="memo-repro-tooltip memo-after-tooltip" role="tooltip"><span class="memo-after-tooltip-heading">Conservation après reconstitution</span><span class="memo-after-tooltip-detail">${esc(temperature.tip)}</span></span></span>`:'';
- const timeBadge=duration?`<span class="memo-repro memo-after-badge memo-after-badge-time" tabindex="0" role="group" aria-label="${esc('Durée de conservation après reconstitution : '+duration)}"><span class="memo-after-icon" aria-hidden="true">${MEMO_STORAGE_CLOCK}</span><span class="memo-after-duration">${esc(duration)}</span><span class="memo-repro-tooltip memo-after-tooltip" role="tooltip"><span class="memo-after-tooltip-heading">Durée après reconstitution</span><span class="memo-after-tooltip-detail">${esc(duration)}</span></span></span>`:'';
+ const timeBadge=duration?`<span class="memo-repro memo-after-badge memo-after-badge-time" tabindex="0" role="group" aria-label="${esc('Durée de conservation : '+duration)}"><span class="memo-after-icon" aria-hidden="true">${MEMO_STORAGE_CLOCK}</span><span class="memo-after-duration">${esc(duration)}</span><span class="memo-repro-tooltip memo-after-tooltip" role="tooltip"><span class="memo-after-tooltip-heading">Durée après ouverture ou préparation</span><span class="memo-after-tooltip-detail">${esc(duration)}</span></span></span>`:'';
  return timeBadge+tempBadge;
 }
 function memoV102CommercialStorageBadges(p){
- return memoStorageBadgeItems(p)?`<div class="memo-v102-commercial-storage memo-after-panel"><div class="memo-after-panel-title">Après reconstitution :</div><div class="memo-after-panel-badges">${memoStorageBadgeItems(p)}</div></div>`:`<div class="memo-v102-commercial-storage" hidden></div>`;
+ return memoStorageBadgeItems(p)?`<div class="memo-v102-commercial-storage memo-after-panel"><div class="memo-after-panel-title">Conservation :</div><div class="memo-after-panel-badges">${memoStorageBadgeItems(p)}</div></div>`:`<div class="memo-v102-commercial-storage" hidden></div>`;
 }
 function memoV102SyncStorage(section,p){
  const badges=section?.querySelector(".memo-v102-commercial-storage");
@@ -6248,7 +6248,7 @@ function presentationEditor(p,i){
  <div class="memo-presentation-group memo-presentation-rcp"><div class="full presentation-edit-row"><label for="memo-rcp-${editorId}-${i}">📄 Lien vers le RCP du produit</label><input id="memo-rcp-${editorId}-${i}" type="url" data-pfield="sourceUrl" value="${esc(p.sourceUrl||"")}" placeholder="https://base-donnees-publique.medicaments.gouv.fr/…" autocomplete="url"></div></div>
  <div class="memo-presentation-divider" aria-hidden="true"></div>
  <div class="memo-presentation-group memo-presentation-regulation"> <div class="memo-v43-regulation"><label for="memo-v43-reg-${i}">Classement réglementaire</label><select id="memo-v43-reg-${i}" data-regulation><option value="" ${!p.regulatoryList?"selected":""}>Non renseigné</option><option value="I" ${p.regulatoryList==="I"?"selected":""}>Liste I</option><option value="II" ${p.regulatoryList==="II"?"selected":""}>Liste II</option><option value="none" ${p.regulatoryList==="none"?"selected":""}>Non listé</option></select></div>
- ${specialty?"":` <div class="memo-practical-editor">
+ ${` <div class="memo-practical-editor">
  <label>🌡️ Conditions de conservation<input type="text" data-practical-conditions value="${esc(p.storageConditions??(p.coldStorage===true?'Conservation au froid':''))}" placeholder="Ex. : Entre 2 et 8 °C / Ne pas dépasser 25 °C" maxlength="110"></label>
  <label>🌡️ Température après reconstitution<select data-practical-after-temperature><option value="" ${!p.afterReconstitutionTemperature?'selected':''}>Non renseignée</option><option value="ambient" ${p.afterReconstitutionTemperature==='ambient'?'selected':''}>Température ambiante</option><option value="fridge" ${p.afterReconstitutionTemperature==='fridge'?'selected':''}>Réfrigérateur (2–8 °C)</option></select></label>
  <label>◷ Durée de conservation après ouverture ou préparation<input type="text" data-practical-storage-duration value="${esc(p.storageDuration??p.afterOpeningDuration??'')}" placeholder="Ex. : 14 jours après reconstitution" maxlength="110"></label>
@@ -9764,5 +9764,9 @@ const MEMOPHARM_CONTACT_ENDPOINT = `${SUPABASE_URL}/functions/v1/memopharm-conta
 </script>
 
 <script>document.documentElement.setAttribute("data-memo-theme","light");</script>
-</body></html>
+<style>/* V198 */
+#editor .presentation-card .presentation-kind-row>label{display:inline-flex!important;flex:0 0 auto!important;width:auto!important;max-width:none!important;white-space:nowrap!important;align-items:center!important;gap:6px!important;margin:0!important}
+#editor .presentation-card .presentation-kind-row>label>input{flex:0 0 auto!important;width:auto!important;margin:0!important}
+#editor .presentation-card .presentation-kind-row{flex-wrap:wrap!important;column-gap:18px!important;row-gap:8px!important}
+</style></body></html>
 
