@@ -3181,11 +3181,11 @@ function memoTreeChildren(parentId,visible=publicMeds()){
 }
 function memoBreadcrumbBranch(parentId,visible,ancestors=new Set(),depth=0){
  if(depth>25)return "";
- const children=memoTreeChildren(parentId,visible).filter(x=>!ancestors.has(String(x.id)));
+ const children=memoTreeChildren(parentId,visible).filter(x=>(isGroup(x)||isMolecule(x)||isSpecialiteFiche(x))&&!isVariantFiche(x)&&!ancestors.has(String(x.id)));
  if(!children.length)return "";
  return `<div class="memo-crumb-menu-items" role="menu">${children.map(node=>{
   const next=new Set(ancestors);next.add(String(node.id));
-  const nested=memoBreadcrumbBranch(node.id,visible,next,depth+1);
+  const nested=isSpecialiteFiche(node)?"":memoBreadcrumbBranch(node.id,visible,next,depth+1);
   return `<div class="memo-crumb-node${nested?' memo-crumb-has-children':''}" style="${entityTreeStyle(node)}">
    <button type="button" class="memo-crumb-destination" role="menuitem" data-crumb-destination="${esc(node.id)}" style="${entityTreeStyle(node)}">${esc(displayMedName(node))}</button>
    ${nested?`<button type="button" class="memo-crumb-expand" aria-label="Afficher les sous-niveaux de ${esc(displayMedName(node))}" aria-expanded="false">›</button><div class="memo-crumb-submenu">${nested}</div>`:""}
@@ -3208,7 +3208,8 @@ function ficheBreadcrumb(m){
   const label=last?`<span class="breadcrumb-current ${isSpecialiteFiche(node)?"memo-crumb-specialty ":""}${isGroup(node)||isMolecule(node)?"breadcrumb-current-group-level":"breadcrumb-current-med"}" style="${entityTreeStyle(node)}" aria-current="page">${esc(displayMedName(node))}</span>`:`<button type="button" class="breadcrumb-link breadcrumb-group-level${i===path.length-2?' breadcrumb-nearest-parent':' breadcrumb-ancestor'}" style="${entityTreeStyle(node)}" data-group-open="${esc(node.id)}">${esc(displayMedName(node))}</button>`;
   // Même le dernier niveau propose ses propres descendants.\n  // Un menu vide garde un chevron discret pour signaler la fin de branche.
   // Le chevron propose les enfants du niveau affiché et leurs descendants.
-  const menu=memoBreadcrumbBranch(node.id,visible,new Set([String(node.id)]));
+  const menu=isSpecialiteFiche(node)||isVariantFiche(node)?"":memoBreadcrumbBranch(node.id,visible,new Set([String(node.id)]));
+  if(last&&!menu)return label;
   return `${label}<span class="memo-crumb-dropdown${last?' memo-crumb-final':''}${i===path.length-2?' breadcrumb-nearest-separator':' breadcrumb-ancestor-separator'}"><button type="button" class="breadcrumb-separator memo-crumb-trigger" aria-label="Explorer les sous-niveaux de ${esc(displayMedName(node))}" aria-expanded="false">›</button>${menu?`<div class="memo-crumb-popup">${menu}</div>`:""}</span>`;
  }).join("")}</nav>`;
 }
