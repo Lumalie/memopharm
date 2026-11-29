@@ -2483,7 +2483,7 @@ html{font-size:17px}
 #detail.detail #molecule-general > .molecule-general-inner, #detail.detail .memo-v196-direct{padding-top:0!important;}
 #detail.detail #molecule-general > .molecule-general-inner > details.memo-v74-rubric:first-child{margin-top:0!important;}
 </style>
-<style>#memo201-composition.hidden,#memo201-components[hidden],#memo-badge-links-editor input[hidden]{display:none!important} #memo201-components .ingredient-editor-row{display:grid;gap:8px;margin:10px 0}</style></head>
+<style>#memo201-composition.hidden,#memo201-components[hidden],#memo-badge-links-editor input[hidden]{display:none!important} #memo201-components .ingredient-editor-row{display:grid;gap:8px;margin:10px 0}</style><style>#memo202-title[hidden],.memo-name-primary.hidden{display:none!important} #memo201-composition{width:100%;box-sizing:border-box;grid-column:1/-1} #memo201-composition input[type=checkbox]{width:auto}</style></head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -7496,6 +7496,7 @@ function renderEditor(id){
   $("f-dosage-wrap").classList.toggle("hidden",isGroupType || isMoleculeType || $("f-entry-type").value==="specialite");
   $("memo-specialty-dose-choice").classList.toggle("hidden",isGroupType||isMoleculeType);
   $("memo201-composition")?.classList.toggle("hidden",!isMoleculeType);
+  $("f-name").parentElement.classList.toggle("hidden",isMoleculeType);if(isMoleculeType)$("memo201-composition")?.memo202Refresh?.();
   $("f-specialty-form-wrap").classList.toggle("hidden",$("f-entry-type").value!=="specialite");
   $("f-dose-title-wrap").classList.add("hidden");
 
@@ -7987,20 +7988,27 @@ function renderEditor(id){
  const composition=document.createElement('div');composition.id='memo201-composition';composition.className='full explorer-class-custom';
  const legacyEntries=ingredientInfo(m)?.entries||[];
  const inferred=splitDci(m.name);
- let components=clone(m.sections?.[0]?.memo201Components|| (legacyEntries.filter(e=>e.name).length>1?legacyEntries.filter(e=>e.name).map(e=>({name:e.name,ref:''})):inferred.length>1?inferred.map(name=>({name,ref:''})):[]));
- composition.innerHTML='<label>Nature de la fiche</label><select id="memo201-nature"><option value="single">Molécule seule</option><option value="association">Association</option></select><div id="memo201-components"></div>';
- $('f-dci-wrap').before(composition);
- const nature=$('memo201-nature');nature.value=m.sections?.[0]?.memo201Nature||(components.length>1?'association':'single');
+ const meta=m.sections?.[0]||{};
+ let components=clone(meta.memo201Components?.length?meta.memo201Components:(legacyEntries.filter(e=>e.name).length>1?legacyEntries.filter(e=>e.name).map(e=>({name:e.name,ref:''})):inferred.map(name=>({name,ref:''}))));
+ if(!components.length)components=[{name:'',ref:''}];
+ const componentNames=()=>[...new Map(components.map(c=>String(c.name||'').trim()).filter(Boolean).map(n=>[n.toLocaleLowerCase('fr'),n])).values()];
+ const generated=()=>componentNames().join(' + ');
+ let custom=meta.memo202CustomName??(!!m.name&&m.name!==generated());
+ composition.innerHTML='<label>Substances actives</label><div id="memo201-components"></div><div style="margin-top:12px;padding:12px;background:#eee6f4;border-radius:8px;color:#803f95"><small id="memo202-nature"></small><strong id="memo202-preview" style="display:block;font-size:1.15em"></strong></div><label style="margin-top:10px"><input type="checkbox" id="memo202-custom"> Personnaliser le nom de la fiche</label><input id="memo202-title" placeholder="Nom personnalisé">';
+ $('f-name').closest('.memo-name-flags-row').before(composition);
+ const titleInput=$('memo202-title');titleInput.value=custom?m.name:generated();$('memo202-custom').checked=custom;
  const candidates=()=>meds.filter(x=>isMolecule(x)&&!x.deletedAt&&String(x.id)!==String(m.id)&&x.sections?.[0]?.memo201Nature!=='association'&&splitDci(x.name).length===1);
  const names=()=>[...new Set(meds.filter(x=>isMolecule(x)&&!x.deletedAt).flatMap(x=>[...(x.sections?.[0]?.memo201Components||[]).map(c=>c.name),...(splitDci(x.name).length===1?[x.name]:[])]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
- function drawComponents(){const host=$('memo201-components');host.hidden=nature.value!=='association';host.innerHTML='<label style="margin-top:12px">Substances actives constitutives</label>'+components.map((c,i)=>`<div class="ingredient-editor-row"><label>Fiche existante (facultatif)<select data-c-ref="${i}"><option value="">Saisie libre</option>${candidates().map(x=>`<option value="${esc(x.id)}" ${String(x.id)===String(c.ref)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label><label>Nom de la substance<input data-c-name="${i}" list="memo201-substances" value="${esc(c.name||'')}" ${c.ref&&candidates().some(x=>String(x.id)===String(c.ref))?'readonly':''}></label><button type="button" data-c-remove="${i}">− Retirer</button></div>`).join('')+'<datalist id="memo201-substances">'+names().map(n=>`<option value="${esc(n)}"></option>`).join('')+'</datalist><button type="button" id="memo201-add">+ Ajouter une substance active</button>';
- host.querySelectorAll('[data-c-name]').forEach(el=>el.oninput=()=>{components[Number(el.dataset.cName)].name=el.value});
+ function refreshComposition(){const name=custom?titleInput.value.trim():generated();titleInput.hidden=!custom;$('memo202-nature').textContent=componentNames().length>1?'FICHE ASSOCIATION':'FICHE MOLÉCULE';$('memo202-preview').textContent=name||'Nom de la fiche';if($('f-entry-type').value==='molecule')$('f-name').value=name;}
+ function drawComponents(){const host=$('memo201-components');host.innerHTML=components.map((c,i)=>`<div class="ingredient-editor-row"><div class="ingredient-editor-head"><strong>Substance ${i+1}</strong><button type="button" data-c-remove="${i}" ${components.length===1?'disabled':''}>− Retirer</button></div>${components.length>1?`<label>Fiche existante (facultatif)<select data-c-ref="${i}"><option value="">Saisie libre</option>${candidates().map(x=>`<option value="${esc(x.id)}" ${String(x.id)===String(c.ref)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`:''}<label>Nom de la substance<input data-c-name="${i}" list="memo201-substances" value="${esc(c.name||'')}" ${components.length>1&&c.ref&&candidates().some(x=>String(x.id)===String(c.ref))?'readonly':''}></label></div>`).join('')+'<datalist id="memo201-substances">'+names().map(n=>`<option value="${esc(n)}"></option>`).join('')+'</datalist><button type="button" id="memo201-add">+ Ajouter une substance active</button>';
+ host.querySelectorAll('[data-c-name]').forEach(el=>el.oninput=()=>{const c=components[Number(el.dataset.cName)];c.name=el.value;if(components.length===1)c.ref='';refreshComposition()});
  host.querySelectorAll('[data-c-ref]').forEach(el=>el.onchange=()=>{const c=components[Number(el.dataset.cRef)];c.ref=el.value;const target=candidates().find(x=>String(x.id)===el.value);if(target)c.name=target.name;drawComponents()});
- host.querySelectorAll('[data-c-remove]').forEach(el=>el.onclick=()=>{components.splice(Number(el.dataset.cRemove),1);drawComponents()});
- $('memo201-add').onclick=()=>{components.push({name:'',ref:''});drawComponents()};}
- nature.onchange=()=>{if(nature.value==='association'&&!components.length)components=[{name:'',ref:''},{name:'',ref:''}];drawComponents()};drawComponents();
- composition.memo201Read=()=>({nature:nature.value,components:components.filter(c=>String(c.name||'').trim()).map(c=>({...c,name:c.name.trim()}))});
- composition.classList.toggle('hidden',$('f-entry-type').value!=='molecule');
+ host.querySelectorAll('[data-c-remove]').forEach(el=>el.onclick=()=>{if(components.length>1)components.splice(Number(el.dataset.cRemove),1);if(components.length===1)components[0].ref='';drawComponents()});
+ $('memo201-add').onclick=()=>{components.push({name:'',ref:''});drawComponents()};refreshComposition();}
+ $('memo202-custom').onchange=()=>{custom=$('memo202-custom').checked;if(custom)titleInput.value=generated();refreshComposition()};titleInput.oninput=refreshComposition;
+ composition.memo202Refresh=refreshComposition;
+ composition.memo201Read=()=>({nature:componentNames().length>1?'association':'single',custom,components:components.filter(c=>String(c.name||'').trim()).map(c=>({...c,name:c.name.trim()}))});
+ composition.classList.toggle('hidden',$('f-entry-type').value!=='molecule');$('f-name').parentElement.classList.toggle('hidden',$('f-entry-type').value==='molecule');drawComponents();
  const badgeGrid=$('memo-badge-links-editor')?.querySelector('.memo-badge-source-grid');if(badgeGrid){const items=[...badgeGrid.children];for(const [title,indices] of [['Vigilance pharmacologique',[0,1,4]],['Statuts réglementaires',[2,3]]]){const heading=document.createElement('strong');heading.style.gridColumn='1 / -1';heading.textContent=title;badgeGrid.append(heading);for(const i of indices)if(items[i])badgeGrid.append(items[i]);}for(const item of items){const control=item.querySelector('input[type=checkbox],select');const url=item.querySelector('input[type=url]');if(control&&url){const refresh=()=>{url.hidden=!(control.type==='checkbox'?control.checked:Number(control.value)>0)&&!url.value;};control.addEventListener('change',refresh);refresh();}}}
  const storedIngredientInfo=ingredientInfo(m);
  const initialDci=splitDci(m.dci).length?splitDci(m.dci):(storedIngredientInfo?.entries||[]).map(e=>e.name);
@@ -8460,7 +8468,7 @@ function captureEditorFields(m){
  const ingredientData={showInTitle:!!$('f-dose-in-title')?.checked,entries:ingredientRows};
  if(kind==='specialite'&&m.sections?.length){m.sections.forEach(sec=>sec.ingredientDosages=ingredientData);m.dosage=ingredientRows.map(e=>e.dose).filter(Boolean).join('/')||m.dosage;}
  if(kind==='dci'&&m.sections?.length){m.sections[0].ingredientDosages={showInTitle:false,entries:ingredientRows};}
- if(kind==='molecule'&&m.sections?.length){const c=$('memo201-composition')?.memo201Read?.();if(c){m.sections[0].memo201Nature=c.nature;m.sections[0].memo201Components=c.components;}const old=ingredientInfo(m);if(old&&!m.sections[0].memo201LegacyIngredients)m.sections[0].memo201LegacyIngredients=clone(old);if(old)m.sections[0].ingredientDosages={...old,showInTitle:false};}
+ if(kind==='molecule'&&m.sections?.length){const c=$('memo201-composition')?.memo201Read?.();if(c){m.sections[0].memo201Nature=c.nature;m.sections[0].memo201Components=c.components;m.sections[0].memo202CustomName=c.custom;}const old=ingredientInfo(m);if(old&&!m.sections[0].memo201LegacyIngredients)m.sections[0].memo201LegacyIngredients=clone(old);if(old)m.sections[0].ingredientDosages={...old,showInTitle:false};}
 
  if((kind==="molecule"||kind==="specialite")&&$("memo-repro-editor")){
   const data={};
@@ -8603,6 +8611,7 @@ async function saveEditor(id){if(!requireAdmin())return;
  try{
   const wasMolecule=isMolecule(m);
   const originalMoleculeParent=m.sections?.find(x=>x.moleculeRoot);
+  if($("f-entry-type").value==="molecule"){const c=$("memo201-composition")?.memo201Read?.();if(!c?.components.length||!$("f-name").value.trim())throw new Error("Renseigne au moins une substance active et un nom de fiche.");if(new Set(c.components.map(x=>x.name.toLocaleLowerCase("fr"))).size!==c.components.length)throw new Error("Une substance active est renseignée plusieurs fois.");}
   captureEditorFields(m);
   if(wasMolecule&&!isMolecule(m)){
    if(originalMoleculeParent)originalMoleculeParent.moleculeRoot=true;
