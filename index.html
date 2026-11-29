@@ -2463,6 +2463,13 @@ html{font-size:17px}
 #exploreView.memo-explore-idle .memo-v173-leaf.memo-v191-linked>.explore-tree-line:before{content:""!important;display:block!important;flex:0 0 12px;width:12px;height:13px;border-left:1.5px solid #a9bfb2;border-bottom:1.5px solid #a9bfb2;align-self:center;transform:translateY(-5px)}
 #exploreView.memo-explore-idle .memo-v172-directory .memo-v191-branch>.explore-tree-children{padding-left:20px!important}
 </style>
+<style id="memo-v192-explorer">
+#exploreView #exploreCards .explore-tree-line.memo-v172-toggle-line{display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;align-items:center!important;position:relative}
+#exploreView #exploreCards .explore-tree-line.memo-v172-toggle-line>.explore-tree-toggle{position:relative!important;z-index:2;flex:0 0 24px!important;width:24px!important;min-width:24px!important;pointer-events:auto!important}
+#exploreView #exploreCards .explore-tree-toggle *{pointer-events:none!important}
+#exploreView #exploreCards .explore-tree-line.memo-v172-toggle-line>.explore-tree-name{position:relative!important;flex:0 1 auto!important;width:fit-content!important;max-width:calc(100% - 29px)!important;min-width:0!important;align-self:center!important;text-decoration:none!important}
+#exploreView #exploreCards .explore-tree-line.memo-v172-toggle-line>.explore-tree-name:hover{text-decoration:underline!important}
+</style>
 </head>
 <body>
 <header><div class="wrap">
@@ -3872,18 +3879,27 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
   host.onmemoTreeChange=updateCollapse;
   memoV173Columns(host.querySelector('.memo-v172-grid'));
  }else host.innerHTML=filtered.length?`<div class="explore-tree">${rootEntries.map(m=>renderNode(m)).join("")}</div>`:'<div class="empty">Aucune fiche trouvée. Essaie un autre terme ou modifie les filtres.</div>';
- $("exploreCards").querySelectorAll("[data-tree-toggle]").forEach(button=>button.addEventListener("click",()=>{
-  const id=button.dataset.treeToggle;
-  const children=document.getElementById("tree-children-"+id);
-  if(!children)return;
-  const opening=children.hidden;
-  children.hidden=!opening;
-  button.setAttribute("aria-expanded",String(opening));
-  button.setAttribute("aria-label",(opening?"Replier ":"Déplier ")+button.parentElement.querySelector(".explore-tree-name")?.textContent);
-  button.querySelector("span").innerHTML=memoV172Chevron(opening);
-  if(idle){if(opening)memoV172Open.add(id);else memoV172Open.delete(id);memoV172Save();host.onmemoTreeChange?.();}else{if(opening)exploreExpandedGroups.add(id);else exploreExpandedGroups.delete(id);}
- }));
- host.querySelectorAll('.explore-tree-line').forEach(line=>{const toggle=line.querySelector('[data-tree-toggle]');if(toggle){line.classList.add('memo-v172-toggle-line');line.addEventListener('click',e=>{if(!e.target.closest('button,a'))toggle.click()});}else if(idle){line.addEventListener('click',e=>{if(!e.target.closest('button,a'))line.querySelector('[data-open-med]')?.click()});}});
+ host.querySelectorAll('.explore-tree-line').forEach(line=>{
+  const toggle=line.querySelector(':scope > [data-tree-toggle]');
+  const name=line.querySelector(':scope > [data-open-med]');
+  if(toggle){
+   line.classList.add('memo-v172-toggle-line');
+   const flip=()=>{
+    const id=String(toggle.dataset.treeToggle);
+    const children=line.parentElement.querySelector(':scope > .explore-tree-children');
+    if(!children)return;
+    const opening=children.hidden;
+    children.hidden=!opening;
+    toggle.setAttribute('aria-expanded',String(opening));
+    toggle.setAttribute('aria-label',(opening?'Replier ':'Déplier ')+(name?.textContent||''));
+    toggle.querySelector('span').innerHTML=memoV172Chevron(opening);
+    if(idle){if(opening)memoV172Open.add(id);else memoV172Open.delete(id);memoV172Save();host.onmemoTreeChange?.();}
+    else{if(opening)exploreExpandedGroups.add(id);else exploreExpandedGroups.delete(id);}
+   };
+   toggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();flip();});
+   line.addEventListener('click',e=>{if(!e.target.closest('[data-open-med],a,button'))flip();});
+  }else if(idle){line.addEventListener('click',e=>{if(!e.target.closest('button,a'))name?.click();});}
+ });
  $("exploreCards").querySelectorAll("[data-open-med]").forEach(b=>{b.onclick=e=>openExplorerResult(e,b,b.hasAttribute("data-open-pres")?Number(b.dataset.openPres):null);b.onauxclick=e=>{if(e.button===1)openExplorerResult({...e,ctrlKey:true},b,b.hasAttribute("data-open-pres")?Number(b.dataset.openPres):null)}});
  explorerBindFilterBadges($("exploreCards"),classSel,indSel,formSel);
 }
