@@ -3163,7 +3163,15 @@ function entityTreeStyle(item){
  return isGroup(item)?groupLevelStyle(0):typeColorStyle(isSpecialiteFiche(item)?SPECIALITE_COLOR:DOSAGE_COLOR);
 }
 // V6.25 : un seul emplacement et une seule présentation pour les retours vers les fiches parentes.
-function memo215TreeParent(m){const id=moleculeParentId(m);if(isSpecialiteFiche(m)&&m.sections?.[0]?.memo215TreeMode==='brand'){const p=meds.find(x=>String(x.id)===String(id));return parentGroupId(m)|| (p?parentGroupId(p):'');}return id||parentGroupId(m)||'';}
+function memo224NavigationMolecule(m){
+ const rows=m.sections?.[0]?.memo215Composition;const names=(rows?.length?rows.map(e=>e.name):splitDci(m.dci||m.parent_dci)).map(norm).filter(Boolean).sort();
+ const candidates=meds.filter(x=>isMolecule(x)&&!x.deletedAt&&String(x.id)!==String(m.id));
+ const old=candidates.find(x=>String(x.id)===String(moleculeParentId(m)));
+ if(!names.length)return old||null;
+ const matches=candidates.filter(x=>{const parts=(x.sections?.[0]?.memo201Components?.length?x.sections[0].memo201Components.map(c=>c.name):splitDci(x.name)).map(norm).filter(Boolean).sort();return JSON.stringify(parts)===JSON.stringify(names);});
+ return matches.find(x=>x===old)||(matches.length===1?matches[0]:null);
+}
+function memo215TreeParent(m){if(!isSpecialiteFiche(m))return moleculeParentId(m)||parentGroupId(m)||'';const p=memo224NavigationMolecule(m);return m.sections?.[0]?.memo215TreeMode==='brand'?(parentGroupId(m)|| (p?parentGroupId(p):'')):(p?.id||parentGroupId(m)||'');}
 function memo215TreeName(m){const name=displayMedName(m);if(isSpecialiteFiche(m)&&m.sections?.[0]?.memo215TreeMode==='brand'){const composition=(ingredientInfo(m)?.entries||[]).map(e=>e.name).filter(Boolean).join(' + ')||m.dci;return composition?name+' ('+composition+')':name;}return name;}
 function ficheParent(m,visible=publicMeds()){
  const byId=new Map(visible.map(x=>[String(x.id),x]));
@@ -8081,6 +8089,9 @@ function renderEditor(id){
  if(!meta.memo215Composition)specialRows=specialRows.map(e=>({...e,ref:e.ref||((oldParent&&splitDci(oldParent.name).length===1&&norm(oldParent.name)===norm(e.name))?String(oldParent.id):'')}));
  if(!specialRows.length)specialRows=[{name:'',dose:'',ref:''}];
  const treeMode=document.createElement('div');treeMode.id='memo215-tree-mode';treeMode.className='full';treeMode.innerHTML='<label>Classement dans l’arborescence<select id="memo215-mode"><option value="dci">Privilégier la DCI / association</option><option value="brand">Privilégier le nom commercial</option></select></label>';identityGrid.append(treeMode);treeMode.querySelector('select').value=meta.memo215TreeMode||'dci';
+ const treePreview=document.createElement('p');treePreview.className='muted';treeMode.append(treePreview);
+ function updateTreePreview(){const mode=treeMode.querySelector('select').value;const draft={...m,entry_type:'specialite',sections:[{...meta,memo215Composition:specialRows.filter(e=>e.name.trim()),memo215TreeMode:mode}]};const p=memo224NavigationMolecule(draft);const group=meds.find(x=>String(x.id)===String($('f-parent-group')?.value|| (p?parentGroupId(p):'')));treePreview.textContent='Après enregistrement : '+[group?.name,mode==='dci'?p?.name:null,$('f-name')?.value||m.name].filter(Boolean).join(' › ')+(mode==='dci'&&!p?' (aucune fiche molécule correspondante : classement sous le groupe)':'');}
+ treeMode.querySelector('select').addEventListener('change',updateTreePreview);$('f-parent-group')?.addEventListener('change',updateTreePreview);$('f-name')?.addEventListener('input',updateTreePreview);
  const resolveSpecial=()=>{const rows=specialRows.filter(e=>e.name.trim());if(rows.length===1){const target=candidates().find(x=>String(x.id)===String(rows[0].ref)&&norm(x.name)===norm(rows[0].name));return target?String(target.id):'';}return '';};
  let specialTouched=false;
  const syncSpecial=()=>{specialTouched=true;const el=$('f-molecule-parent');if(el){el.value=resolveSpecial();el.dispatchEvent(new Event('change',{bubbles:true}));}};
@@ -8171,19 +8182,19 @@ function renderEditor(id){
    }
   };toggle.onclick=()=>{sel.value=sel.value==='inherit'?'local':'inherit';refresh()};inheritRefresh.push(refresh);refresh();
  });
- const classificationFields=['f-parent-group','f-extra-classes','f-indications'];
+ const classificationFields=['f-parent-group'];
  const classificationMode=document.createElement('button');classificationMode.type='button';classificationMode.className='memo211-toggle';
  const classificationHost=layoutFields.parent;classificationHost.append(classificationMode);
- let classificationInherit=m.sections?.[0]?.memo211Classification==='inherit'||(!parentGroupId(m)&&!explorerClasses(m).length&&!indicationTags(m).length);
+ let classificationInherit=m.sections?.[0]?.memo211Classification==='inherit'||(!m.sections?.[0]?.memo211Classification&&!parentGroupId(m));
  let localClassification=classificationFields.map(id=>$(id)?.value||'');
  const refreshClassification=()=>{const p=reference(),special=$('f-entry-type').value==='specialite';classificationMode.hidden=!special;classificationMode.textContent=classificationInherit?'✎ Personnaliser la classification':'↗ Reprendre la classification de référence';
-  if(special&&classificationInherit&&p){const vals=[parentGroupId(p),explorerClasses(p).join(', '),indicationTags(p).join(', ')];classificationFields.forEach((id,i)=>{const el=$(id);if(el){el.value=vals[i];el.dispatchEvent(new Event('input',{bubbles:true}));}});}
+  if(special&&classificationInherit&&p){const vals=[parentGroupId(p)];classificationFields.forEach((id,i)=>{const el=$(id);if(el){el.value=vals[i];el.dispatchEvent(new Event('input',{bubbles:true}));}});}
   classificationFields.forEach(id=>{const el=$(id);if(el){el.disabled=!!(special&&classificationInherit&&p);}});
   classificationHost.dataset.memo211Classification=classificationInherit?'inherit':'local';
  };
- const classMode=document.createElement('button');classMode.type='button';classMode.className='memo211-toggle';layoutFields.classes.append(classMode);let classLocal=m.sections?.[0]?.memo213ClassMode==='local';const updateClassMode=()=>{classMode.hidden=$('f-entry-type').value!=='specialite';classMode.textContent=classLocal?'Classes locales uniquement — activer l’héritage':'Classes héritées + ajouts locaux — personnaliser';layoutFields.classes.dataset.memo213ClassMode=classLocal?'local':'inherit';};classMode.onclick=()=>{classLocal=!classLocal;updateClassMode()};$('f-entry-type').addEventListener('change',updateClassMode);updateClassMode();
+ const classMode=document.createElement('button');classMode.type='button';classMode.className='memo211-toggle';layoutFields.classes.append(classMode);const classSummary=document.createElement('p');classSummary.className='muted';layoutFields.classes.append(classSummary);let classLocal=m.sections?.[0]?.memo213ClassMode==='local';const updateClassMode=()=>{classMode.hidden=$('f-entry-type').value!=='specialite';classMode.textContent=classLocal?'Classes locales uniquement — activer l’héritage':'Classes héritées + ajouts locaux — personnaliser';layoutFields.classes.dataset.memo213ClassMode=classLocal?'local':'inherit';const inherited=reference();classSummary.textContent=!classLocal&&inherited?'Classes de référence : '+(explorerClasses(inherited).join(', ')||'aucune'):'Aucune classe héritée.';classSummary.hidden=$('f-entry-type').value!=='specialite';};classMode.onclick=()=>{classLocal=!classLocal;updateClassMode()};$('f-entry-type').addEventListener('change',updateClassMode);updateClassMode();
  classificationMode.onclick=()=>{if(!classificationInherit)localClassification=classificationFields.map(id=>$(id)?.value||'');classificationInherit=!classificationInherit;if(!classificationInherit)classificationFields.forEach((id,i)=>{const el=$(id);if(el){el.value=localClassification[i];el.dispatchEvent(new Event('input',{bubbles:true}));}});refreshClassification()};
- parentRef?.addEventListener('change',()=>{inheritRefresh.forEach(f=>f());refreshClassification()});$('f-entry-type').addEventListener('change',()=>{inheritRefresh.forEach(f=>f());refreshClassification()});refreshClassification();
+ parentRef?.addEventListener('change',()=>{inheritRefresh.forEach(f=>f());refreshClassification();updateClassMode();updateTreePreview()});$('f-entry-type').addEventListener('change',()=>{inheritRefresh.forEach(f=>f());refreshClassification()});refreshClassification();updateTreePreview();
 
 
  // V13 — catalogues multi-valeurs : les entrées proviennent des fiches déjà enregistrées.
