@@ -8072,7 +8072,7 @@ function renderEditor(id){
  composition.memo202Refresh=refreshComposition;
  composition.memo201Read=()=>({nature:componentNames().length>1?'association':'single',custom,components:components.filter(c=>String(c.name||'').trim()).map(c=>({...c,name:c.name.trim()}))});
  composition.classList.toggle('hidden',$('f-entry-type').value!=='molecule');$('f-name').parentElement.classList.toggle('hidden',$('f-entry-type').value==='molecule');drawComponents();
- const badgeGrid=$('memo-badge-links-editor')?.querySelector('.memo-badge-source-grid');if(badgeGrid){const items=[...badgeGrid.children];for(const [title,indices] of [['Vigilance pharmacologique',[0,1,4]],['Statuts réglementaires',[2,3]]]){const heading=document.createElement('strong');heading.style.gridColumn='1 / -1';heading.textContent=title;badgeGrid.append(heading);for(const i of indices)if(items[i])badgeGrid.append(items[i]);}for(const item of items){const control=item.querySelector('input[type=checkbox],select');const url=item.querySelector('input[type=url]');if(control&&url){const refresh=()=>{url.hidden=!(control.type==='checkbox'?control.checked:Number(control.value)>0)&&!url.value;};control.addEventListener('change',refresh);refresh();}}}
+ const badgeGrid=$('memo-badge-links-editor')?.querySelector('.memo-badge-source-grid');if(badgeGrid){const items=[...badgeGrid.children];for(const [title,indices] of [['Vigilance pharmacologique',[0,1]],['Statuts réglementaires',[2,3]]]){const heading=document.createElement('strong');heading.style.gridColumn='1 / -1';heading.textContent=title;badgeGrid.append(heading);for(const i of indices)if(items[i])badgeGrid.append(items[i]);}if(items[4])badgeGrid.append(items[4]);for(const item of items){const control=item.querySelector('input[type=checkbox],select');const url=item.querySelector('input[type=url]');if(control&&url){const refresh=()=>{url.hidden=!(control.type==='checkbox'?control.checked:Number(control.value)>0)&&!url.value;};control.addEventListener('change',refresh);refresh();}}}
  if(badgeGrid)memo208BadgeControls(badgeGrid);
  // V203 — disposition thématique, sans recréer les contrôles ni modifier les données.
  const specialComposition=document.createElement('div');specialComposition.id='memo215-composition';specialComposition.className='full';identityGrid.append(specialComposition);
@@ -10014,5 +10014,10 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 #editor #memo215-composition .memo205-line > .memo-variant-add-round,#editor #memo215-composition #memo216-add{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:38px;height:38px;min-width:38px;min-height:38px;max-width:38px;padding:0;border-radius:50%}
 #editor #memo215-composition #memo216-add{margin:12px auto 0}
 @media(max-width:480px){#editor #memo215-composition .memo216-head,#editor #memo215-composition .memo205-line{grid-template-columns:minmax(0,1fr) minmax(65px,.55fr) 38px 38px;gap:5px}}
+</style><style>/* V217 — alignement des marqueurs de même niveau */
+#exploreView.memo-explore-idle #exploreCards .memo-v173-leaf:not(.memo-v191-branch):not(.memo-v191-linked)>.explore-tree-line:before{content:'•'!important;display:flex!important;align-items:center;justify-content:center;flex:0 0 24px!important;width:24px!important;min-width:24px!important;box-sizing:border-box}
+#exploreView.memo-explore-idle #exploreCards .memo-v173-leaf>.explore-tree-line>.explore-tree-name{margin-left:0!important;padding-left:0!important}
+#exploreView.memo-explore-idle #exploreCards .memo-v173-leaf.memo-v191-linked>.explore-tree-line:before{flex-basis:24px!important;width:24px!important;box-sizing:border-box}
+#editor #memo-badge-links-editor .memo-driving-editor{grid-column:1 / -1;margin-top:8px}
 </style></body></html>
 
