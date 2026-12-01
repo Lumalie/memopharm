@@ -3887,7 +3887,20 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
    parentId=parentGroupId(parent);
   }
  }
- const visible=entries.filter(m=>included.has(m.id)&&!isVariantFiche(m));
+ // V225 : masquer uniquement les molécules représentées par leurs spécialités
+ // commerciales dans la navigation sans recherche ni filtre.
+ const hiddenCommercialMolecules=new Set();
+ if(!query&&!$("exploreBadge").value&&!classSel.value&&!indSel.value&&!formSel.value){
+  const related=new Map();
+  for(const sp of entries.filter(isSpecialiteFiche)){
+   const parent=memo224NavigationMolecule(sp);if(!parent)continue;
+   const key=String(parent.id);if(!related.has(key))related.set(key,[]);related.get(key).push(sp);
+  }
+  for(const [id,specialties] of related){
+   if(specialties.every(sp=>sp.sections?.[0]?.memo215TreeMode==='brand')&&specialties.some(sp=>included.has(sp.id))&&!entries.some(x=>!isSpecialiteFiche(x)&&!isVariantFiche(x)&&String(memo215TreeParent(x))===id))hiddenCommercialMolecules.add(id);
+  }
+ }
+ const visible=entries.filter(m=>included.has(m.id)&&!isVariantFiche(m)&&!hiddenCommercialMolecules.has(String(m.id)));
  const visibleById=new Map(visible.map(m=>[m.id,m]));
  const sortNames=(a,b)=>displayMedName(a).localeCompare(displayMedName(b),"fr",{sensitivity:"base"});
  // Ordre Explorer : groupes, fiches molécules, fiches dosage + forme, autres fiches.
