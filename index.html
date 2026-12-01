@@ -10014,12 +10014,17 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 #editor #memo215-composition .memo205-line > .memo-variant-add-round,#editor #memo215-composition #memo216-add{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:38px;height:38px;min-width:38px;min-height:38px;max-width:38px;padding:0;border-radius:50%}
 #editor #memo215-composition #memo216-add{margin:12px auto 0}
 @media(max-width:480px){#editor #memo215-composition .memo216-head,#editor #memo215-composition .memo205-line{grid-template-columns:minmax(0,1fr) minmax(65px,.55fr) 38px 38px;gap:5px}}
-</style><style>/* V222 — directory rows: identical marker slot */
-#exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .memo-v173-leaf>.explore-tree-line {display:grid!important;grid-template-columns:24px minmax(0,1fr)!important;gap:5px!important;align-items:center!important;justify-content:start!important;}
-#exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .memo-v173-leaf>.explore-tree-line::before {grid-column:1;grid-row:1;box-sizing:border-box; width:24px!important;min-width:24px!important;text-align:center;}
-#exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .memo-v173-leaf>.explore-tree-line>.explore-tree-toggle {grid-column:1;grid-row:1;box-sizing:border-box;width:24px!important;min-width:24px!important;margin:0!important;padding:0!important;justify-content:center!important;}
-#exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .memo-v173-leaf>.explore-tree-line>.explore-tree-name {grid-column:2;grid-row:1;justify-self:start!important;max-width:100%!important;width:auto!important;margin:0!important;padding:0!important;text-align:left!important;}
-#exploreView.memo-explore-idle .memo-explorer-sidebar .explore-tree .memo-v172-grid .memo-v173-leaf>.explore-tree-line>.explore-tree-leaf-space {display:none!important;}
+</style><style>/* V217 — alignement des marqueurs de même niveau */
+#exploreView.memo-explore-idle #exploreCards .memo-v173-leaf:not(.memo-v191-branch):not(.memo-v191-linked)>.explore-tree-line:before{content:'•'!important;display:flex!important;align-items:center;justify-content:center;flex:0 0 24px!important;width:24px!important;min-width:24px!important;box-sizing:border-box}
+#exploreView.memo-explore-idle #exploreCards .memo-v173-leaf>.explore-tree-line>.explore-tree-name{margin-left:0!important;padding-left:0!important}
+#exploreView.memo-explore-idle #exploreCards .memo-v173-leaf.memo-v191-linked>.explore-tree-line:before{flex-basis:24px!important;width:24px!important;box-sizing:border-box}
 #editor #memo-badge-links-editor .memo-driving-editor{grid-column:1 / -1;margin-top:8px}
-</style></body></html>
+</style><style id="memo-v223-alignment">
+#exploreView.memo-explore-idle .memo-v173-leaf > .explore-tree-line {display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:5px!important;padding:4px 7px!important;}
+#exploreView.memo-explore-idle .memo-v173-leaf > .explore-tree-line > .explore-tree-toggle {flex:0 0 18px!important;width:18px!important;min-width:18px!important;max-width:18px!important;padding:0!important;margin:0!important;justify-content:flex-end!important;}
+#exploreView.memo-explore-idle .memo-v173-leaf:not(.memo-v191-branch):not(.memo-v191-linked) > .explore-tree-line::before {display:block!important;box-sizing:border-box!important;flex:0 0 18px!important;width:18px!important;min-width:18px!important;text-align:right!important;margin:0!important;padding:0!important;}
+#exploreView.memo-explore-idle .memo-v173-leaf > .explore-tree-line > .explore-tree-leaf-space {display:none!important;}
+#exploreView.memo-explore-idle .memo-v173-leaf > .explore-tree-line > .explore-tree-name {flex:0 1 auto!important;min-width:0!important;margin:0!important;padding:0!important;text-align:left!important;}
+</style>
+</body></html>
 
