@@ -2517,7 +2517,8 @@ header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:no
 </style><style>#editor #memo-molecule-link{display:none!important}#editor [data-layout-kind]:not([data-layout-kind=specialite]) :is(#memo215-composition,#memo215-tree-mode){display:none!important}#editor #memo215-composition .memo205-line{display:flex;align-items:center;gap:8px;margin:8px 0}#editor #memo215-composition .memo205-line input{flex:2;min-width:0;width:0;margin:0}#editor #memo215-composition .memo205-line input[data-sp-dose]{flex:1}#editor #memo215-composition button{flex:none;border-color:#b49ac6;background:#eee5f5;color:#803f95}#editor #memo215-composition button.linked{background:#e0cdec}#editor #memo215-composition .memo215-add{display:flex;margin:12px auto}#editor #memo215-composition [hidden]{display:none!important}</style><style id="memo226-style">.explore-tree-line>span.explore-tree-name{cursor:pointer;color:#19766e!important}.explore-tree-node:has(> .explore-tree-line > [data-tree-toggle^="memo226-"]) > .explore-tree-line{cursor:pointer}</style><style id="memo227-commercial-layout">
 #editor #memo-panel-identity > .admin-grid.memo203-molecule[data-layout-kind="specialite"] > :is(.memo-name-flags-row.memo210-commercial,.memo210-commercial:has(> #memo226-precision)){grid-column:auto!important;min-width:0;align-self:stretch;align-content:start;}
 @media(max-width:650px){#editor #memo-panel-identity > .admin-grid.memo203-molecule[data-layout-kind="specialite"] > :is(.memo-name-flags-row.memo210-commercial,.memo210-commercial:has(> #memo226-precision)){grid-column:1/-1!important;}}
-</style></head>
+</style><style id="memo228-style">#exploreView .explore-tree-name .memo228-tree-composition{font-weight:400!important;}</style>
+</head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -3175,6 +3176,7 @@ function memo224NavigationMolecule(m){
  return matches.find(x=>x===old)||(matches.length===1?matches[0]:null);
 }
 function memo215TreeParent(m){if(!isSpecialiteFiche(m))return moleculeParentId(m)||parentGroupId(m)||'';const p=memo224NavigationMolecule(m);return m.sections?.[0]?.memo215TreeMode==='brand'?(parentGroupId(m)|| (p?parentGroupId(p):'')):(p?.id||parentGroupId(m)||'');}
+function memo228TreeLabel(m){const name=displayMedName(m), full=memo215TreeName(m);return esc(name)+(full!==name?`<span class="memo228-tree-composition">${esc(full.slice(name.length))}</span>`:'');}
 function memo215TreeName(m){const name=displayMedName(m);if(isSpecialiteFiche(m)&&m.sections?.[0]?.memo215TreeMode==='brand'){const composition=(ingredientInfo(m)?.entries||[]).map(e=>e.name).filter(Boolean).join(' + ')||m.dci;return composition?name+' ('+composition+')':name;}return name;}
 function ficheParent(m,visible=publicMeds()){
  const byId=new Map(visible.map(x=>[String(x.id),x]));
@@ -3948,7 +3950,7 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
    <div class="explore-tree-line">
     ${kids.length?`<button type="button" class="explore-tree-toggle" data-tree-toggle="${esc(m.id)}" aria-label="${expanded(m)?"Replier":"Déplier"} ${esc(displayMedName(m))}" aria-expanded="${expanded(m)}" aria-controls="tree-children-${esc(m.id)}"><span aria-hidden="true">${memoV172Chevron(expanded(m))}</span></button>`:`<span class="explore-tree-leaf-space" aria-hidden="true"></span>`}
     ${isGroup(m)||isMolecule(m)?"":`<span class="explore-tree-icon" aria-hidden="true">●</span>`}
-    <button type="button" class="explore-tree-name" data-open-med="${esc(m.id)}" ${specialtyPresentations.length===1?`data-open-pres="${specialtyPresentations[0].i}"`:""}>${esc(commercialChild?(m.sections?.[0]?.memo226Precision||displayMedName(m)):m.sections?.[0]?.memo226Precision?memo215TreeName(m):m.sections?.[0]?.memo215TreeMode==='brand'?memo215TreeName(m):specialtyPresentations.length===1?presentationTitle(specialtyPresentations[0].p):displayMedName(m))}</button>
+    <button type="button" class="explore-tree-name" data-open-med="${esc(m.id)}" ${specialtyPresentations.length===1?`data-open-pres="${specialtyPresentations[0].i}"`:""}>${commercialChild?esc(m.sections?.[0]?.memo226Precision||displayMedName(m)):m.sections?.[0]?.memo226Precision||m.sections?.[0]?.memo215TreeMode==='brand'?memo228TreeLabel(m):esc(specialtyPresentations.length===1?presentationTitle(specialtyPresentations[0].p):displayMedName(m))}</button>
     
    </div>
    ${specialtyPresentations.length>1?`<div class="explore-tree-presentations">${specialtyPresentations.map(({p,i})=>`<button type="button" class="explore-tree-presentation" data-open-med="${esc(m.id)}" data-open-pres="${i}"><span aria-hidden="true">↳</span> ${esc(presentationTitle(p))}${p.presentationKind==="princeps"?'<span class="explore-pres-princeps-inline">Princeps</span>':""}</button>`).join("")}</div>`:""}
