@@ -2514,7 +2514,7 @@ header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:no
 #editor [data-layout-kind=specialite] .memo-name-flags-row,#editor [data-layout-kind=groupe] .memo-name-flags-row{grid-template-columns:1fr!important}
 #editor [data-layout-kind=specialite] #memo-molecule-link p.muted{display:none}
 #editor .memo210-commercial select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='8' fill='%23c4e8e1'/%3E%3Cpath d='m8.75 10.875 4.25 4.25 4.25-4.25' fill='none' stroke='%231e7169' stroke-width='1.42' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
-</style><style>#editor #memo-molecule-link{display:none!important}#editor [data-layout-kind]:not([data-layout-kind=specialite]) :is(#memo215-composition,#memo215-tree-mode){display:none!important}#editor #memo215-composition .memo205-line{display:flex;align-items:center;gap:8px;margin:8px 0}#editor #memo215-composition .memo205-line input{flex:2;min-width:0;width:0;margin:0}#editor #memo215-composition .memo205-line input[data-sp-dose]{flex:1}#editor #memo215-composition button{flex:none;border-color:#b49ac6;background:#eee5f5;color:#803f95}#editor #memo215-composition button.linked{background:#e0cdec}#editor #memo215-composition .memo215-add{display:flex;margin:12px auto}#editor #memo215-composition [hidden]{display:none!important}</style></head>
+</style><style>#editor #memo-molecule-link{display:none!important}#editor [data-layout-kind]:not([data-layout-kind=specialite]) :is(#memo215-composition,#memo215-tree-mode){display:none!important}#editor #memo215-composition .memo205-line{display:flex;align-items:center;gap:8px;margin:8px 0}#editor #memo215-composition .memo205-line input{flex:2;min-width:0;width:0;margin:0}#editor #memo215-composition .memo205-line input[data-sp-dose]{flex:1}#editor #memo215-composition button{flex:none;border-color:#b49ac6;background:#eee5f5;color:#803f95}#editor #memo215-composition button.linked{background:#e0cdec}#editor #memo215-composition .memo215-add{display:flex;margin:12px auto}#editor #memo215-composition [hidden]{display:none!important}</style><style id="memo226-style">.explore-tree-line>span.explore-tree-name{cursor:pointer;color:#19766e!important}.explore-tree-node:has(> .explore-tree-line > [data-tree-toggle^="memo226-"]) > .explore-tree-line{cursor:pointer}</style></head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -3594,7 +3594,7 @@ function explorerSearchMatches(query){
    ...(isGroup(m)?['fiche groupe','groupe therapeutique']:[])].join(' ');
   const sections=sectionFields(m);
   const sectionHay=sections.map(x=>[x.id,x.title,x.content].join(' ')).join(' ');
-  const own=[m.name,m.dosage,m.form,ingredientTitleDose(m),...medicationForms(m)].join(' ');
+  const own=[displayMedName(m),m.name,m.dosage,m.form,ingredientTitleDose(m),...medicationForms(m)].join(' ');
   const presentations=specialtyItems(m);
   const presHay=x=>[x.name,x.p.dosage,x.p.form,x.p.lab,x.p.cip,x.p.cis,x.p.pack,x.p.description,x.p.marking,
    ...cipConditionnements(x.p).flatMap(c=>[c.cip,c.pack])].join(' ');
@@ -3921,7 +3921,13 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
  if(idle&&filterKey!==memoV183FilterKey){memoV183FilterKey=filterKey;if(classSel.value||indSel.value||formSel.value){for(const m of visible)if(childrenOf(m.id).length)memoV172Open.add(String(m.id));}}
  const expanded=m=>idle?memoV172Open.has(String(m.id)):exploreExpandedGroups.has(m.id)||!!(query||classSel.value||indSel.value||formSel.value);
  const count=(m,seen=new Set())=>{if(seen.has(m.id))return 0;seen.add(m.id);return (isGroup(m)?0:1)+childrenOf(m.id).reduce((n,c)=>n+count(c,seen),0)};
- const renderNode=(m,depth=0,ancestors=new Set())=>{
+ const renderCommercialSiblings=(items,depth,ancestors)=>{
+  const buckets=new Map();for(const m of items){if(!isSpecialiteFiche(m))continue;const key=norm(m.name);if(!buckets.has(key))buckets.set(key,[]);buckets.get(key).push(m);}
+  const done=new Set();return items.map(m=>{const key=norm(m.name),siblings=isSpecialiteFiche(m)?buckets.get(key):null;if(!siblings||siblings.length<2)return renderNode(m,depth,ancestors);if(done.has(key))return '';done.add(key);
+  const id='memo226-'+siblings.map(x=>String(x.id)).sort().join('-');const open=memoV172Open.has(id)||!!query;
+  return `<div class="explore-tree-node memo-v173-leaf memo-v191-branch explore-tree-specialite" style="${entityTreeStyle(m)}"><div class="explore-tree-line memo-v172-toggle-line"><button type="button" class="explore-tree-toggle" data-tree-toggle="${esc(id)}" aria-expanded="${open}" aria-label="Déplier ${esc(m.name)}"><span aria-hidden="true">${memoV172Chevron(open)}</span></button><span class="explore-tree-name">${esc(m.name)}</span></div><div class="explore-tree-children" ${open?'':'hidden'}>${siblings.map(x=>renderNode(x,depth+1,ancestors,true)).join('')}</div></div>`;
+  }).join('');};
+ const renderNode=(m,depth=0,ancestors=new Set(),commercialChild=false)=>{
   if(ancestors.has(m.id))return "";
   const next=new Set(ancestors);next.add(m.id);
   // Les badges déjà affichés par une fiche ancêtre ne sont pas répétés
@@ -3939,7 +3945,7 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
    <div class="explore-tree-line">
     ${kids.length?`<button type="button" class="explore-tree-toggle" data-tree-toggle="${esc(m.id)}" aria-label="${expanded(m)?"Replier":"Déplier"} ${esc(displayMedName(m))}" aria-expanded="${expanded(m)}" aria-controls="tree-children-${esc(m.id)}"><span aria-hidden="true">${memoV172Chevron(expanded(m))}</span></button>`:`<span class="explore-tree-leaf-space" aria-hidden="true"></span>`}
     ${isGroup(m)||isMolecule(m)?"":`<span class="explore-tree-icon" aria-hidden="true">●</span>`}
-    <button type="button" class="explore-tree-name" data-open-med="${esc(m.id)}" ${specialtyPresentations.length===1?`data-open-pres="${specialtyPresentations[0].i}"`:""}>${esc(m.sections?.[0]?.memo215TreeMode==='brand'?memo215TreeName(m):specialtyPresentations.length===1?presentationTitle(specialtyPresentations[0].p):displayMedName(m))}</button>
+    <button type="button" class="explore-tree-name" data-open-med="${esc(m.id)}" ${specialtyPresentations.length===1?`data-open-pres="${specialtyPresentations[0].i}"`:""}>${esc(commercialChild?(m.sections?.[0]?.memo226Precision||displayMedName(m)):m.sections?.[0]?.memo226Precision?memo215TreeName(m):m.sections?.[0]?.memo215TreeMode==='brand'?memo215TreeName(m):specialtyPresentations.length===1?presentationTitle(specialtyPresentations[0].p):displayMedName(m))}</button>
     
    </div>
    ${specialtyPresentations.length>1?`<div class="explore-tree-presentations">${specialtyPresentations.map(({p,i})=>`<button type="button" class="explore-tree-presentation" data-open-med="${esc(m.id)}" data-open-pres="${i}"><span aria-hidden="true">↳</span> ${esc(presentationTitle(p))}${p.presentationKind==="princeps"?'<span class="explore-pres-princeps-inline">Princeps</span>':""}</button>`).join("")}</div>`:""}
@@ -3949,7 +3955,7 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
  const renderBranches=(items,depth,ancestors)=>{
   if(!idle)return items.map(m=>renderNode(m,depth,ancestors)).join("");
   const groups=items.filter(isGroup), leaves=items.filter(m=>!isGroup(m));
-  return groups.map(m=>renderNode(m,depth,ancestors)).join("")+(leaves.length?`<div class="memo-v173-leaves">${leaves.map(m=>renderNode(m,depth,ancestors)).join("")}</div>`:"");
+  return groups.map(m=>renderNode(m,depth,ancestors)).join("")+(leaves.length?`<div class="memo-v173-leaves">${renderCommercialSiblings(leaves,depth,ancestors)}</div>`:"");
  };
  const host=$("exploreCards");
  if(idle&&rootEntries.length){
@@ -3957,7 +3963,7 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
   const kids=childrenOf(selected.id);const branches=kids.length?kids:[selected];
   host.innerHTML=`<div class="memo-v172-directory"><nav aria-label="Classes thérapeutiques"><h4>Classes thérapeutiques</h4>${rootEntries.map(m=>`<button type="button" data-v172-select="${esc(m.id)}" aria-pressed="${m===selected}"><span>${esc(displayMedName(m))}</span>${memoV172Chevron(false)}</button>`).join("")}</nav><section class="memo-v172-panel"><div class="memo-v172-heading"><button type="button" class="memo-v172-root-link" data-open-med="${esc(selected.id)}">${esc(displayMedName(selected))} ↗</button><button type="button" data-v172-collapse>Tout replier</button></div><div class="explore-tree memo-v172-grid">${renderBranches(branches,0,kids.length?new Set([selected.id]):new Set())}</div></section></div>`;
   host.querySelectorAll('[data-v172-select]').forEach(b=>b.onclick=()=>{memoV172Selected=b.dataset.v172Select;const seen=new Set();const expandBranch=id=>{id=String(id);if(seen.has(id))return;seen.add(id);const children=childrenOf(id);if(children.length){memoV172Open.add(id);children.forEach(c=>expandBranch(c.id));}};expandBranch(memoV172Selected);memoV172Save();renderExplorer()});
-  const branchIds=[];const visit=(m,seen=new Set())=>{if(seen.has(m.id))return;seen.add(m.id);const children=childrenOf(m.id);if(children.length){branchIds.push(String(m.id));children.forEach(c=>visit(c,seen));}};branches.forEach(m=>visit(m));
+  const branchIds=[...host.querySelectorAll('[data-tree-toggle^="memo226-"]')].map(b=>b.dataset.treeToggle);const visit=(m,seen=new Set())=>{if(seen.has(m.id))return;seen.add(m.id);const children=childrenOf(m.id);if(children.length){branchIds.push(String(m.id));children.forEach(c=>visit(c,seen));}};branches.forEach(m=>visit(m));
   const collapse=host.querySelector('[data-v172-collapse]');
   const updateCollapse=()=>{collapse.hidden=!branchIds.length;collapse.textContent=branchIds.some(id=>memoV172Open.has(id))?'Tout replier':'Tout déplier';};
   updateCollapse();collapse.onclick=()=>{const close=branchIds.some(id=>memoV172Open.has(id));branchIds.forEach(id=>close?memoV172Open.delete(id):memoV172Open.add(id));memoV172Save();renderExplorer()};
@@ -4080,7 +4086,7 @@ function renderExplorer(){
 
 function ingredientInfo(m){return (m.sections||[]).find(s=>s.ingredientDosages)?.ingredientDosages||null}
 function ingredientTitleDose(m){const info=ingredientInfo(m);if(!info||!info.showInTitle)return "";return (info.entries||[]).map(e=>String(e.dose||"").trim()).filter(Boolean).join("/")||String(m.dosage||"").trim()}
-function displayMedName(m){const name=String(m.name||"Sans nom").trim(),info=ingredientInfo(m);if(isMolecule(m))return name;const dose=info?(info.showInTitle?ingredientTitleDose(m):""):String(m.dosage||"").trim();let title=dose&&!norm(name).endsWith(norm(dose))?name+" "+dose:name;const sf=m.entry_type==="specialite"?m.sections?.[0]?.specialtyFormTitle:null;if(sf?.showInTitle&&String(sf.value||"").trim())title+=", "+String(sf.value).trim();return title}
+function displayMedName(m){const name=String(m.name||"Sans nom").trim(),info=ingredientInfo(m);if(isMolecule(m))return name;const dose=info?(info.showInTitle?ingredientTitleDose(m):""):String(m.dosage||"").trim();let title=dose&&!norm(name).endsWith(norm(dose))?name+" "+dose:name;const sf=m.entry_type==="specialite"?m.sections?.[0]?.specialtyFormTitle:null;const precision=m.entry_type==="specialite"?(m.sections?.[0]?.memo226Precision??(sf?.showInTitle?sf.value:"")):"";if(String(precision||"").trim())title+=", "+String(precision).trim();return title}
 function esc(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function norm(s=""){return String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/œ/g,"oe").replace(/æ/g,"ae")}
 // Liens directs stables fondés sur l'identifiant Supabase de la fiche.
@@ -4454,7 +4460,7 @@ function getSearchMatches(queryOverride=null){
  // Ne pas produire de résultat autonome de variante : le moteur V112 utilise
  // childText et moleculeChildren() pour sélectionner la bonne présentation/rubrique.
  publicMeds().filter(m=>!isVariantFiche(m)).forEach(m=>{
-  const base=norm([m.name,m.dosage,m.dci,m.parent_dci,m.category,m.aliases,...(isMolecule(m)?(m.sections||[]).flatMap(sec=>sec.princepsNames||[]):[]),...indicationTags(m),...explorerClasses(m),...medicationForms(m),...(isGroup(m)?["fiche groupe","groupe therapeutique","famille de medicaments"]:[])].join(" "));
+  const base=norm([displayMedName(m),m.name,m.dosage,m.dci,m.parent_dci,m.category,m.aliases,...(isMolecule(m)?(m.sections||[]).flatMap(sec=>sec.princepsNames||[]):[]),...indicationTags(m),...explorerClasses(m),...medicationForms(m),...(isGroup(m)?["fiche groupe","groupe therapeutique","famille de medicaments"]:[])].join(" "));
   const presentations=specialtyItems(m);
   const presText=x=>norm([x.name,x.p.dosage,x.p.lab,x.p.lab?"laboratoire":"",x.p.form,x.p.cip,...cipConditionnements(x.p).flatMap(c=>[c.cip,c.pack]),cipConditionnements(x.p).length?"cip":"",x.p.cis,x.p.cis?"cis":"",x.p.description,x.p.marking].join(" "));
   const sections=(m.sections||[]).filter(x=>x.enabled!==false);
@@ -8113,17 +8119,18 @@ function renderEditor(id){
  function drawSpecial(){specialComposition.innerHTML='<div class="memo216-head"><label>Substances actives</label><label>Dosage</label><span></span><span></span></div>'+specialRows.map((e,i)=>`<div class="ingredient-editor-row memo205-row"><div class="memo205-line"><input data-sp-name="${i}" list="memo215-names" placeholder="Substance active" value="${esc(e.name||'')}"><input data-sp-dose="${i}" placeholder="Dosage facultatif" value="${esc(e.dose||'')}"><button type="button" class="memo-variant-add-round memo205-link ${e.ref?'linked':''}" data-sp-link="${i}" title="Rattacher une fiche existante" aria-label="Rattacher une fiche existante" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-2 2M14 11a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l2-2"/></svg></button><button type="button" class="memo-variant-add-round memo205-remove" data-sp-remove="${i}" title="Retirer cette substance" aria-label="Retirer cette substance" ${specialRows.length===1?'disabled':''}><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><div class="memo205-picker" hidden><label>Fiche molécule (facultatif)<select data-sp-ref="${i}"><option value="">Saisie libre</option>${candidates().map(x=>`<option value="${esc(x.id)}" ${String(x.id)===String(e.ref)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div></div>`).join('')+'<datalist id="memo215-names">'+names().map(n=>`<option value="${esc(n)}"></option>`).join('')+'</datalist><button type="button" class="memo-variant-add-round memo215-add" id="memo216-add" title="Ajouter une substance active" aria-label="Ajouter une substance active"><svg class="memo-add-plus-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>';
  specialComposition.querySelectorAll('[data-sp-name]').forEach(el=>el.oninput=()=>{const e=specialRows[+el.dataset.spName];e.name=el.value;syncSpecial()});specialComposition.querySelectorAll('[data-sp-dose]').forEach(el=>el.oninput=()=>{specialRows[+el.dataset.spDose].dose=el.value});specialComposition.querySelectorAll('[data-sp-link]').forEach(el=>el.onclick=()=>{const panel=el.closest('.memo205-row').querySelector('.memo205-picker');panel.hidden=!panel.hidden;el.setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden)panel.querySelector('select').focus()});specialComposition.querySelectorAll('[data-sp-ref]').forEach(el=>el.onchange=()=>{const e=specialRows[+el.dataset.spRef];e.ref=el.value;const target=candidates().find(x=>String(x.id)===el.value);if(target&&!e.name.trim())e.name=target.name;syncSpecial();drawSpecial()});specialComposition.querySelectorAll('[data-sp-remove]').forEach(el=>el.onclick=()=>{specialRows.splice(+el.dataset.spRemove,1);syncSpecial();drawSpecial()});specialComposition.querySelector('.memo215-add').onclick=()=>{specialRows.push({name:'',dose:'',ref:''});drawSpecial()};}
  drawSpecial();
- const layoutFields={type:typeField,composition,specialComposition,treeMode,parent:parentField,classes:$('f-extra-classes')?.closest('.explorer-class-custom'),indications:$('f-indications')?.closest('.explorer-class-custom'),princeps:$('princeps-editor-wrap'),badges:$('memo-badge-links-editor'),repro:$('memo-repro-editor'),reg:identityGrid.querySelector(':scope > .memo-reg-editor'),name:$('f-name').closest('.memo-name-flags-row'),link:$('memo-molecule-link')};
+ const titlePrecision=document.createElement('div');titlePrecision.className='full';titlePrecision.innerHTML=`<label for="memo226-precision">Précision du titre (facultatif)</label><input id="memo226-precision" value="${esc(meta.memo226Precision??(meta.specialtyFormTitle?.showInTitle?meta.specialtyFormTitle.value:'')??'')}" placeholder="Ex. : gélule, suppositoire"><p class="muted" id="memo226-preview"></p>`;identityGrid.append(titlePrecision);const previewTitle=()=>{$('memo226-preview').textContent='Aperçu : '+($('f-name').value||'Nom de la spécialité')+($('memo226-precision').value.trim()?', '+$('memo226-precision').value.trim():'');};$('memo226-precision').addEventListener('input',previewTitle);$('f-name').addEventListener('input',previewTitle);previewTitle();
+ const layoutFields={titlePrecision,type:typeField,composition,specialComposition,treeMode,parent:parentField,classes:$('f-extra-classes')?.closest('.explorer-class-custom'),indications:$('f-indications')?.closest('.explorer-class-custom'),princeps:$('princeps-editor-wrap'),badges:$('memo-badge-links-editor'),repro:$('memo-repro-editor'),reg:identityGrid.querySelector(':scope > .memo-reg-editor'),name:$('f-name').closest('.memo-name-flags-row'),link:$('memo-molecule-link')};
  const layoutOrder=[...identityGrid.children];
  const linked=document.createElement('div');linked.className='full memo203-classification';linked.innerHTML='<label>Fiches rattachées</label>'+ (meds.filter(x=>!x.deletedAt&&String(parentGroupId(x))===String(m.id)).map(x=>`<p style="margin:6px 0">↳ ${esc(x.name)}</p>`).join('')||'<p class="muted">Aucune fiche rattachée.</p>');
  function memo203Layout(){
   identityGrid.querySelectorAll(':scope > .memo203-heading').forEach(el=>el.remove());linked.remove();
-  const kind=$('f-entry-type').value;const active=kind==='molecule';identityGrid.classList.add('memo203-molecule');identityGrid.dataset.layoutKind=kind;
+  const kind=$('f-entry-type').value;titlePrecision.classList.toggle('hidden',kind!=='specialite');const active=kind==='molecule';identityGrid.classList.add('memo203-molecule');identityGrid.dataset.layoutKind=kind;
   layoutOrder.forEach(el=>{el.classList.remove('memo203-identity','memo203-classification','memo203-safety','memo203-reg','memo203-half','memo210-commercial');identityGrid.append(el)});
   const classification=['Classification et rattachements','#32694f','#cbded0','classification',['parent','classes','indications',...(active?['princeps']:kind==='specialite'?['treeMode']:[])]];
   const safety=['Sécurité et vigilance','#286579','#c2d9e1','safety',['badges','repro']];
   const reg=['Prescription et délivrance','#94612f','#e4d3bd','reg',['reg']];
-  const groups=active?[['Identité pharmacologique','#803f95','#ded1e7','identity',['composition']],classification,safety,reg]:kind==='groupe'?[['Identité et classification','#32694f','#cbded0','classification',['name','parent','classes','indications']]]:[['Identité commerciale','#1e7169','#9acfc6','commercial',['name']],['Identité pharmacologique','#803f95','#ded1e7','identity',['specialComposition']],classification,safety,reg];
+  const groups=active?[['Identité pharmacologique','#803f95','#ded1e7','identity',['composition']],classification,safety,reg]:kind==='groupe'?[['Identité et classification','#32694f','#cbded0','classification',['name','parent','classes','indications']]]:[['Identité commerciale','#1e7169','#9acfc6','commercial',['name','titlePrecision']],['Identité pharmacologique','#803f95','#ded1e7','identity',['specialComposition']],classification,safety,reg];
   typeField.classList.add(active?'memo203-identity':kind==='groupe'?'memo203-classification':'memo210-commercial');identityGrid.append(typeField);
   for(const [label,ink,line,style,keys] of groups){
    const fields=keys.map(k=>layoutFields[k]).filter(Boolean);if(!fields.length)continue;
@@ -8660,6 +8667,7 @@ function captureEditorFields(m){
   m.form=m.sections[0].dciForm;
  }
  if(kind==="specialite"){
+  m.sections[0].memo226Precision=($("memo226-precision")?.value||"").trim();
   m.sections[0].specialtyFormTitle={value:(get("f-specialty-form")||"").trim(),showInTitle:!!$("f-specialty-form-in-title")?.checked};
   m.form=m.sections[0].specialtyFormTitle.value;
  }
