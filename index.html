@@ -10019,5 +10019,16 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 #exploreView.memo-explore-idle #exploreCards .memo-v173-leaf>.explore-tree-line>.explore-tree-name{margin-left:0!important;padding-left:0!important}
 #exploreView.memo-explore-idle #exploreCards .memo-v173-leaf.memo-v191-linked>.explore-tree-line:before{flex-basis:24px!important;width:24px!important;box-sizing:border-box}
 #editor #memo-badge-links-editor .memo-driving-editor{grid-column:1 / -1;margin-top:8px}
+</style><style id="memo-v218-alignment">/* V218 — colonne de marqueurs commune, indépendante des anciens styles */
+#exploreView #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line {
+ display:grid!important;grid-template-columns:24px minmax(0,1fr)!important;column-gap:5px!important;align-items:center!important;justify-content:start!important;padding:4px 7px!important;margin:0!important;min-height:28px!important;box-sizing:border-box!important;
+}
+#exploreView #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line > .explore-tree-name {grid-column:2!important;grid-row:1!important;justify-self:start!important;margin:0!important;padding:0!important;max-width:100%!important;width:auto!important;min-width:0!important;text-align:left!important;}
+#exploreView #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line > .explore-tree-toggle {grid-column:1!important;grid-row:1!important;display:flex!important;align-items:center!important;justify-content:center!important;width:24px!important;min-width:24px!important;max-width:24px!important;margin:0!important;padding:0!important;}
+#exploreView #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line > :is(.explore-tree-leaf-space,.explore-tree-icon) {display:none!important;}
+#exploreView #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line:before {grid-column:1!important;grid-row:1!important;justify-self:center!important;margin:0!important;}
+#exploreView #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf:not(.memo-v191-branch):not(.memo-v191-linked) > .explore-tree-line:before {content:'•'!important;display:grid!important;place-items:center!important;width:24px!important;min-width:24px!important;}
+#exploreView #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf.memo-v191-branch > .explore-tree-line:before {display:none!important;content:none!important;}
+#exploreView #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf.memo-v191-linked > .explore-tree-line:before {width:12px!important;min-width:12px!important;}
 </style></body></html>
 
