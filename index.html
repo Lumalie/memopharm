@@ -2514,7 +2514,7 @@ header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:no
 #editor [data-layout-kind=specialite] .memo-name-flags-row,#editor [data-layout-kind=groupe] .memo-name-flags-row{grid-template-columns:1fr!important}
 #editor [data-layout-kind=specialite] #memo-molecule-link p.muted{display:none}
 #editor .memo210-commercial select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='8' fill='%23c4e8e1'/%3E%3Cpath d='m8.75 10.875 4.25 4.25 4.25-4.25' fill='none' stroke='%231e7169' stroke-width='1.42' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important}
-</style></head>
+</style><style>#editor #memo-molecule-link{display:none!important}#editor [data-layout-kind]:not([data-layout-kind=specialite]) :is(#memo215-composition,#memo215-tree-mode){display:none!important}#editor #memo215-composition .memo205-line{display:flex;align-items:center;gap:8px;margin:8px 0}#editor #memo215-composition .memo205-line input{flex:2;min-width:0;width:0;margin:0}#editor #memo215-composition .memo205-line input[data-sp-dose]{flex:1}#editor #memo215-composition button{flex:none;border-color:#b49ac6;background:#eee5f5;color:#803f95}#editor #memo215-composition button.linked{background:#e0cdec}#editor #memo215-composition .memo215-add{display:flex;margin:12px auto}#editor #memo215-composition [hidden]{display:none!important}</style></head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -3163,17 +3163,19 @@ function entityTreeStyle(item){
  return isGroup(item)?groupLevelStyle(0):typeColorStyle(isSpecialiteFiche(item)?SPECIALITE_COLOR:DOSAGE_COLOR);
 }
 // V6.25 : un seul emplacement et une seule présentation pour les retours vers les fiches parentes.
+function memo215TreeParent(m){const id=moleculeParentId(m);if(isSpecialiteFiche(m)&&m.sections?.[0]?.memo215TreeMode==='brand'){const p=meds.find(x=>String(x.id)===String(id));return parentGroupId(m)|| (p?parentGroupId(p):'');}return id||parentGroupId(m)||'';}
+function memo215TreeName(m){const name=displayMedName(m);if(isSpecialiteFiche(m)&&m.sections?.[0]?.memo215TreeMode==='brand'){const composition=(ingredientInfo(m)?.entries||[]).map(e=>e.name).filter(Boolean).join(' + ')||m.dci;return composition?name+' ('+composition+')':name;}return name;}
 function ficheParent(m,visible=publicMeds()){
  const byId=new Map(visible.map(x=>[String(x.id),x]));
- const molecule=byId.get(String(moleculeParentId(m)||""));
+ const molecule=byId.get(String(memo215TreeParent(m)));
  if(molecule&&isMolecule(molecule)&&String(molecule.id)!==String(m.id))return molecule;
- const group=byId.get(String(parentGroupId(m)||""));
+ const group=byId.get(String(memo215TreeParent(m)));
  return group&&isGroup(group)&&String(group.id)!==String(m.id)?group:null;
 }
 // Navigation arborescente récursive : niveaux illimités, données Supabase visibles.
 function memoTreeChildren(parentId,visible=publicMeds()){
  return visible.filter(x=>{
-  if(isSpecialiteFiche(x))return String(moleculeParentId(x)||parentGroupId(x)||"")===String(parentId||"");
+  if(isSpecialiteFiche(x))return String(memo215TreeParent(x))===String(parentId||"");
   if(isGroup(x)||isMolecule(x))return String(parentGroupId(x)||"")===String(parentId||"");
   if(isVariantFiche(x))return String(moleculeParentId(x)||"")===String(parentId||"");
   return false;
@@ -3187,7 +3189,7 @@ function memoBreadcrumbBranch(parentId,visible,ancestors=new Set(),depth=0){
   const next=new Set(ancestors);next.add(String(node.id));
   const nested=isSpecialiteFiche(node)?"":memoBreadcrumbBranch(node.id,visible,next,depth+1);
   return `<div class="memo-crumb-node${nested?' memo-crumb-has-children':''}" style="${entityTreeStyle(node)}">
-   <button type="button" class="memo-crumb-destination" role="menuitem" data-crumb-destination="${esc(node.id)}" style="${entityTreeStyle(node)}">${esc(displayMedName(node))}</button>
+   <button type="button" class="memo-crumb-destination" role="menuitem" data-crumb-destination="${esc(node.id)}" style="${entityTreeStyle(node)}">${esc(memo215TreeName(node))}</button>
    ${nested?`<button type="button" class="memo-crumb-expand" aria-label="Afficher les sous-niveaux de ${esc(displayMedName(node))}" aria-expanded="false">›</button><div class="memo-crumb-submenu">${nested}</div>`:""}
   </div>`;
  }).join("")}</div>`;
@@ -3195,7 +3197,7 @@ function memoBreadcrumbBranch(parentId,visible,ancestors=new Set(),depth=0){
 function ficheBreadcrumb(m){
  const visible=publicMeds(),byId=new Map(visible.map(x=>[String(x.id),x]));
  const chain=[],seen=new Set([String(m.id)]);
- let parent=isMolecule(m)?parentGroupId(m):moleculeParentId(m)||parentGroupId(m);
+ let parent=isMolecule(m)?parentGroupId(m):memo215TreeParent(m);
  while(parent&&!seen.has(String(parent))){
   seen.add(String(parent));const node=byId.get(String(parent));
   if(!node||(!isGroup(node)&&!isMolecule(node)))break;
@@ -3868,7 +3870,7 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
  // Les parents des résultats restent visibles pour conserver le contexte de navigation.
  const included=new Set(filtered.map(m=>m.id));
  for(const m of filtered){
-  let parentId=moleculeParentId(m)||parentGroupId(m),seen=new Set([m.id]);
+  let parentId=memo215TreeParent(m),seen=new Set([m.id]);
   while(parentId&&!seen.has(parentId)){
    seen.add(parentId);
    const parent=byId.get(parentId);
@@ -3884,7 +3886,7 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
  // Les liens molécule/dosage sont conservés : seul l'ordre d'affichage change.
  const explorerRank=m=>isGroup(m)?0:isMolecule(m)?1:isSpecialiteFiche(m)?3:2;
  const sortExplorer=(a,b)=>explorerRank(a)-explorerRank(b)||sortNames(a,b);
- const treeParent=m=>moleculeParentId(m)&&visibleById.has(String(moleculeParentId(m)))?String(moleculeParentId(m)):parentGroupId(m);
+ const treeParent=m=>memo215TreeParent(m);
  const explorerMatchedIds=new Set(filtered.map(m=>String(m.id)));
  const explorerContextIds=new Set(explorerMatchedIds);
  if(query){for(const m of filtered){let parent=treeParent(m),seen=new Set([String(m.id)]);while(parent&&!seen.has(String(parent))){seen.add(String(parent));const ancestor=visibleById.get(String(parent));if(!ancestor)break;explorerContextIds.add(String(ancestor.id));parent=treeParent(ancestor);}}}
@@ -3916,7 +3918,7 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
    <div class="explore-tree-line">
     ${kids.length?`<button type="button" class="explore-tree-toggle" data-tree-toggle="${esc(m.id)}" aria-label="${expanded(m)?"Replier":"Déplier"} ${esc(displayMedName(m))}" aria-expanded="${expanded(m)}" aria-controls="tree-children-${esc(m.id)}"><span aria-hidden="true">${memoV172Chevron(expanded(m))}</span></button>`:`<span class="explore-tree-leaf-space" aria-hidden="true"></span>`}
     ${isGroup(m)||isMolecule(m)?"":`<span class="explore-tree-icon" aria-hidden="true">●</span>`}
-    <button type="button" class="explore-tree-name" data-open-med="${esc(m.id)}" ${specialtyPresentations.length===1?`data-open-pres="${specialtyPresentations[0].i}"`:""}>${esc(specialtyPresentations.length===1?presentationTitle(specialtyPresentations[0].p):displayMedName(m))}</button>
+    <button type="button" class="explore-tree-name" data-open-med="${esc(m.id)}" ${specialtyPresentations.length===1?`data-open-pres="${specialtyPresentations[0].i}"`:""}>${esc(m.sections?.[0]?.memo215TreeMode==='brand'?memo215TreeName(m):specialtyPresentations.length===1?presentationTitle(specialtyPresentations[0].p):displayMedName(m))}</button>
     
    </div>
    ${specialtyPresentations.length>1?`<div class="explore-tree-presentations">${specialtyPresentations.map(({p,i})=>`<button type="button" class="explore-tree-presentation" data-open-med="${esc(m.id)}" data-open-pres="${i}"><span aria-hidden="true">↳</span> ${esc(presentationTitle(p))}${p.presentationKind==="princeps"?'<span class="explore-pres-princeps-inline">Princeps</span>':""}</button>`).join("")}</div>`:""}
@@ -5219,6 +5221,7 @@ function memoJumpVariantPresentations(id){
  viewScrollPositions.home=window.scrollY;
 }
 function memoV212Ingredients(m,entries){
+ if(m.sections?.[0]?.memo215Composition){const rows=m.sections[0].memo215Composition; if(!rows.length)return '';return `<div class="detail-dci"><span class="detail-dci-label">${rows.length>1?'Substances actives :':'Substance active :'}</span> ${rows.map(e=>{const target=publicMeds().find(x=>isMolecule(x)&&String(x.id)===String(e.ref));const name=esc(e.name);const url=new URL(location.href);url.hash='';url.search='';if(target)url.searchParams.set('fiche',String(target.id));return (target?`<a class="memo-v190-link molecule memo212-ingredient-link" href="${esc(url.href)}" data-v190-fiche="${esc(target.id)}">${name}</a>`:name)+(e.dose?' — '+esc(e.dose):'');}).join(' + ')}</div>`;}
  const parent=memo193Parent(m);
  const names=entries.map(e=>String(e.name||'').trim()).filter(Boolean);
  const fallback=parent?splitDci(parent.name):splitDci(m.dci||m.parent_dci);
@@ -8072,17 +8075,31 @@ function renderEditor(id){
  const badgeGrid=$('memo-badge-links-editor')?.querySelector('.memo-badge-source-grid');if(badgeGrid){const items=[...badgeGrid.children];for(const [title,indices] of [['Vigilance pharmacologique',[0,1,4]],['Statuts réglementaires',[2,3]]]){const heading=document.createElement('strong');heading.style.gridColumn='1 / -1';heading.textContent=title;badgeGrid.append(heading);for(const i of indices)if(items[i])badgeGrid.append(items[i]);}for(const item of items){const control=item.querySelector('input[type=checkbox],select');const url=item.querySelector('input[type=url]');if(control&&url){const refresh=()=>{url.hidden=!(control.type==='checkbox'?control.checked:Number(control.value)>0)&&!url.value;};control.addEventListener('change',refresh);refresh();}}}
  if(badgeGrid)memo208BadgeControls(badgeGrid);
  // V203 — disposition thématique, sans recréer les contrôles ni modifier les données.
- const layoutFields={type:typeField,composition,parent:parentField,classes:$('f-extra-classes')?.closest('.explorer-class-custom'),indications:$('f-indications')?.closest('.explorer-class-custom'),princeps:$('princeps-editor-wrap'),badges:$('memo-badge-links-editor'),repro:$('memo-repro-editor'),reg:identityGrid.querySelector(':scope > .memo-reg-editor'),name:$('f-name').closest('.memo-name-flags-row'),link:$('memo-molecule-link')};
+ const specialComposition=document.createElement('div');specialComposition.id='memo215-composition';specialComposition.className='full';identityGrid.append(specialComposition);
+ const oldParent=meds.find(x=>String(x.id)===String(moleculeParentId(m))&&isMolecule(x));
+ let specialRows=clone(meta.memo215Composition|| (legacyEntries.length?legacyEntries:splitDci(m.dci||m.parent_dci||oldParent?.name||'').map(name=>({name}))));
+ if(!meta.memo215Composition)specialRows=specialRows.map(e=>({...e,ref:e.ref||((oldParent&&splitDci(oldParent.name).length===1&&norm(oldParent.name)===norm(e.name))?String(oldParent.id):'')}));
+ if(!specialRows.length)specialRows=[{name:'',dose:'',ref:''}];
+ const treeMode=document.createElement('div');treeMode.id='memo215-tree-mode';treeMode.className='full';treeMode.innerHTML='<label>Classement dans l’arborescence<select id="memo215-mode"><option value="dci">Privilégier la DCI / association</option><option value="brand">Privilégier le nom commercial</option></select></label>';identityGrid.append(treeMode);treeMode.querySelector('select').value=meta.memo215TreeMode||'dci';
+ const resolveSpecial=()=>{const rows=specialRows.filter(e=>e.name.trim());if(rows.length===1){const target=candidates().find(x=>String(x.id)===String(rows[0].ref)&&norm(x.name)===norm(rows[0].name));return target?String(target.id):'';}return '';};
+ let specialTouched=false;
+ const syncSpecial=()=>{specialTouched=true;const el=$('f-molecule-parent');if(el){el.value=resolveSpecial();el.dispatchEvent(new Event('change',{bubbles:true}));}};
+ specialComposition.memo215Read=()=>specialRows.filter(e=>e.name.trim()).map(e=>({...e,name:e.name.trim(),dose:String(e.dose||'').trim()}));
+ specialComposition.memo215Parent=()=>specialTouched?resolveSpecial():String(oldParent?.id||resolveSpecial());
+ function drawSpecial(){specialComposition.innerHTML='<label>Substances actives</label>'+specialRows.map((e,i)=>`<div class="memo205-row"><div class="memo205-line"><input data-sp-name="${i}" list="memo215-names" placeholder="Substance active" value="${esc(e.name||'')}"><input data-sp-dose="${i}" placeholder="Dosage facultatif" value="${esc(e.dose||'')}"><button type="button" class="memo-variant-add-round ${e.ref?'linked':''}" data-sp-link="${i}" title="Lier une fiche molécule">↗</button><button type="button" class="memo-variant-add-round" data-sp-remove="${i}" title="Retirer" ${specialRows.length===1?'disabled':''}>−</button></div><div class="memo205-picker" hidden><label>Fiche molécule (facultatif)<select data-sp-ref="${i}"><option value="">Saisie libre</option>${candidates().map(x=>`<option value="${esc(x.id)}" ${String(x.id)===String(e.ref)?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div></div>`).join('')+'<datalist id="memo215-names">'+names().map(n=>`<option value="${esc(n)}"></option>`).join('')+'</datalist><button type="button" class="memo-variant-add-round memo215-add" title="Ajouter une substance">+</button>';
+ specialComposition.querySelectorAll('[data-sp-name]').forEach(el=>el.oninput=()=>{const e=specialRows[+el.dataset.spName];e.name=el.value;syncSpecial()});specialComposition.querySelectorAll('[data-sp-dose]').forEach(el=>el.oninput=()=>{specialRows[+el.dataset.spDose].dose=el.value});specialComposition.querySelectorAll('[data-sp-link]').forEach(el=>el.onclick=()=>{const panel=el.closest('.memo205-row').querySelector('.memo205-picker');panel.hidden=!panel.hidden});specialComposition.querySelectorAll('[data-sp-ref]').forEach(el=>el.onchange=()=>{const e=specialRows[+el.dataset.spRef];e.ref=el.value;const target=candidates().find(x=>String(x.id)===el.value);if(target&&!e.name.trim())e.name=target.name;syncSpecial();drawSpecial()});specialComposition.querySelectorAll('[data-sp-remove]').forEach(el=>el.onclick=()=>{specialRows.splice(+el.dataset.spRemove,1);syncSpecial();drawSpecial()});specialComposition.querySelector('.memo215-add').onclick=()=>{specialRows.push({name:'',dose:'',ref:''});drawSpecial()};}
+ drawSpecial();
+ const layoutFields={type:typeField,composition,specialComposition,treeMode,parent:parentField,classes:$('f-extra-classes')?.closest('.explorer-class-custom'),indications:$('f-indications')?.closest('.explorer-class-custom'),princeps:$('princeps-editor-wrap'),badges:$('memo-badge-links-editor'),repro:$('memo-repro-editor'),reg:identityGrid.querySelector(':scope > .memo-reg-editor'),name:$('f-name').closest('.memo-name-flags-row'),link:$('memo-molecule-link')};
  const layoutOrder=[...identityGrid.children];
  const linked=document.createElement('div');linked.className='full memo203-classification';linked.innerHTML='<label>Fiches rattachées</label>'+ (meds.filter(x=>!x.deletedAt&&String(parentGroupId(x))===String(m.id)).map(x=>`<p style="margin:6px 0">↳ ${esc(x.name)}</p>`).join('')||'<p class="muted">Aucune fiche rattachée.</p>');
  function memo203Layout(){
   identityGrid.querySelectorAll(':scope > .memo203-heading').forEach(el=>el.remove());linked.remove();
   const kind=$('f-entry-type').value;const active=kind==='molecule';identityGrid.classList.add('memo203-molecule');identityGrid.dataset.layoutKind=kind;
   layoutOrder.forEach(el=>{el.classList.remove('memo203-identity','memo203-classification','memo203-safety','memo203-reg','memo203-half','memo210-commercial');identityGrid.append(el)});
-  const classification=['Classification et rattachements','#32694f','#cbded0','classification',['parent','classes','indications',...(active?['princeps']:[])]];
+  const classification=['Classification et rattachements','#32694f','#cbded0','classification',['parent','classes','indications',...(active?['princeps']:kind==='specialite'?['treeMode']:[])]];
   const safety=['Sécurité et vigilance','#286579','#c2d9e1','safety',['badges','repro']];
   const reg=['Prescription et délivrance','#94612f','#e4d3bd','reg',['reg']];
-  const groups=active?[['Identité pharmacologique','#803f95','#ded1e7','identity',['composition']],classification,safety,reg]:kind==='groupe'?[['Identité et classification','#32694f','#cbded0','classification',['name','parent','classes','indications']]]:[['Identité commerciale','#1e7169','#9acfc6','commercial',['name']],['Rattachement pharmacologique','#803f95','#ded1e7','identity',['link']],classification,safety,reg];
+  const groups=active?[['Identité pharmacologique','#803f95','#ded1e7','identity',['composition']],classification,safety,reg]:kind==='groupe'?[['Identité et classification','#32694f','#cbded0','classification',['name','parent','classes','indications']]]:[['Identité commerciale','#1e7169','#9acfc6','commercial',['name']],['Identité pharmacologique','#803f95','#ded1e7','identity',['specialComposition']],classification,safety,reg];
   typeField.classList.add(active?'memo203-identity':kind==='groupe'?'memo203-classification':'memo210-commercial');identityGrid.append(typeField);
   for(const [label,ink,line,style,keys] of groups){
    const fields=keys.map(k=>layoutFields[k]).filter(Boolean);if(!fields.length)continue;
@@ -8590,9 +8607,9 @@ function captureEditorFields(m){
  setHierarchy(m,kind,get("f-parent-group")||"");m.name=(get("f-name")||"").trim()||"Fiche sans nom";m.dosage=kind==="groupe"?"":kind==="molecule"?m.dosage:(get("f-dosage")||"").trim();
  m.dci=isDciFamilyType(m)?"":[...($("dciEntries")?.querySelectorAll("[data-dci-entry]")||[])].map(input=>input.value.trim()).filter(Boolean).join(" + ");
  m.parent_dci=isDciFamilyType(m)?"":m.dci;
- const ingredientRows=[...($('dciEntries')?.querySelectorAll('.ingredient-editor-row')||[])].map(row=>({name:row.querySelector('[data-dci-entry]')?.value.trim()||"",dose:row.querySelector('[data-ingredient-dose]')?.value.trim()||"",salt:row.querySelector('[data-ingredient-salt]')?.value.trim()||"",saltDose:row.querySelector('[data-salt-dose]')?.value.trim()||""})).filter(e=>e.name);
+ const ingredientRows=kind==='specialite'&&$('memo215-composition')?$('memo215-composition').memo215Read():[...($('dciEntries')?.querySelectorAll('.ingredient-editor-row')||[])].map(row=>({name:row.querySelector('[data-dci-entry]')?.value.trim()||"",dose:row.querySelector('[data-ingredient-dose]')?.value.trim()||"",salt:row.querySelector('[data-ingredient-salt]')?.value.trim()||"",saltDose:row.querySelector('[data-salt-dose]')?.value.trim()||""})).filter(e=>e.name);
  const ingredientData={showInTitle:!!$('f-dose-in-title')?.checked,entries:ingredientRows};
- if(kind==='specialite'&&m.sections?.length){m.sections.forEach(sec=>sec.ingredientDosages=ingredientData);m.dosage=ingredientRows.map(e=>e.dose).filter(Boolean).join('/')||m.dosage;}
+ if(kind==='specialite'&&m.sections?.length){m.dci=ingredientRows.map(e=>e.name).join(' + ');m.parent_dci=m.dci;m.sections[0].memo215Composition=clone(ingredientRows);m.sections[0].memo215TreeMode=get('memo215-mode')||'dci';m.sections.forEach(sec=>sec.ingredientDosages=ingredientData);m.dosage=ingredientRows.map(e=>e.dose).filter(Boolean).join('/')||m.dosage;}
  if(kind==='dci'&&m.sections?.length){m.sections[0].ingredientDosages={showInTitle:false,entries:ingredientRows};}
  if(kind==='molecule'&&m.sections?.length){const c=$('memo201-composition')?.memo201Read?.();if(c){m.sections[0].memo201Nature=c.nature;m.sections[0].memo201Components=c.components;m.sections[0].memo202CustomName=c.custom;}const old=ingredientInfo(m);if(old&&!m.sections[0].memo201LegacyIngredients)m.sections[0].memo201LegacyIngredients=clone(old);if(old)m.sections[0].ingredientDosages={...old,showInTitle:false};}
 
@@ -8611,7 +8628,8 @@ function captureEditorFields(m){
  memoRegCapture($("editor"),m);
  if(kind!=="groupe"){
   m.sections[0].moleculeRoot=kind==="molecule";
-  m.sections[0].moleculeParentId=kind==="molecule"?"":(get("f-molecule-parent")??m.sections[0].moleculeParentId??"");
+  const newParent=kind==='specialite'&&$('memo215-composition')?$('memo215-composition').memo215Parent():kind==='molecule'?'':(get('f-molecule-parent')||'');
+  for(const sec of m.sections)delete sec.moleculeParentId;m.sections[0].moleculeParentId=newParent;
  }else{delete m.sections[0].moleculeRoot;delete m.sections[0].moleculeParentId;}
  if(kind==="dci"){
   m.sections[0].dciForm=(get("f-dci-form")||"").trim();
