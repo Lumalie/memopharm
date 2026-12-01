@@ -3945,6 +3945,8 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
   const name=line.querySelector(':scope > [data-open-med]');
   if(idle && line.parentElement.classList.contains('memo-v173-leaf')){
    line.classList.add('memo-v219-line');
+   for(const [key,value] of Object.entries({display:'block',position:'relative','padding-left':'36px','padding-right':'7px','padding-top':'4px','padding-bottom':'4px',margin:'0'}))line.style.setProperty(key,value,'important');
+   if(name)for(const [key,value] of Object.entries({display:'block',position:'static',margin:'0',padding:'0','text-indent':'0','text-align':'left',width:'auto','max-width':'100%'}))name.style.setProperty(key,value,'important');
    if(toggle)toggle.classList.add('memo-v219-marker');
    else {const marker=document.createElement('span');marker.className='memo-v219-marker';marker.setAttribute('aria-hidden','true');if(!line.parentElement.classList.contains('memo-v191-linked'))marker.textContent='•';line.prepend(marker);}
   }
@@ -10019,14 +10021,13 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 </style><style>
 #exploreView.memo-explore-idle #exploreCards .memo-v173-leaf>.explore-tree-line>.explore-tree-name{margin-left:0!important;padding-left:0!important}
 #editor #memo-badge-links-editor .memo-driving-editor{grid-column:1 / -1;margin-top:8px}
-</style><style id="memo-v220-alignment">
-#exploreView.memo-explore-idle #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line.memo-v219-line {display:grid!important;grid-template-columns:24px minmax(0,1fr)!important;gap:5px!important;align-items:center!important;padding:4px 7px!important;margin:0!important;min-height:28px!important;box-sizing:border-box!important;}
-#exploreView.memo-explore-idle #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line.memo-v219-line::before,#exploreView.memo-explore-idle #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line.memo-v219-line::after {content:none!important;display:none!important;}
-#exploreView.memo-explore-idle #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line.memo-v219-line > .memo-v219-marker {grid-column:1!important;grid-row:1!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:24px!important;min-width:24px!important;max-width:24px!important;margin:0!important;padding:0!important;}
-#exploreView.memo-explore-idle #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line.memo-v219-line > .explore-tree-name {grid-column:2!important;grid-row:1!important;justify-self:start!important;margin:0!important;padding:0!important;width:auto!important;max-width:100%!important;min-width:0!important;text-align:left!important;}
-#exploreView.memo-explore-idle #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line.memo-v219-line > .explore-tree-name::before,#exploreView.memo-explore-idle #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line.memo-v219-line > .explore-tree-name::after {content:none!important;display:none!important;}
-#exploreView.memo-explore-idle #exploreCards .memo-v172-directory .memo-v172-grid .memo-v173-leaf > .explore-tree-line.memo-v219-line > :is(.explore-tree-leaf-space,.explore-tree-icon) {display:none!important;}
-.memo-v219-marker {color:var(--group-fg,#803e99);font-size:.85rem;}
-.memo-v191-linked > .memo-v219-line > span.memo-v219-marker::before {content:'';width:12px;height:13px;border-left:1.5px solid #a9bfb2;border-bottom:1.5px solid #a9bfb2;transform:translateY(-5px);}
+</style><style id="memo-v221-alignment">
+#exploreView #exploreCards .memo-v173-leaf > .explore-tree-line.memo-v219-line {position:relative!important;display:block!important;box-sizing:border-box!important;padding:4px 7px 4px 36px!important;margin:0!important;min-height:28px!important;}
+#exploreView #exploreCards .memo-v173-leaf > .explore-tree-line.memo-v219-line > .memo-v219-marker {position:absolute!important;left:7px!important;top:50%!important;transform:translateY(-50%)!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;width:24px!important;min-width:24px!important;max-width:24px!important;margin:0!important;padding:0!important;}
+#exploreView #exploreCards .memo-v173-leaf > .explore-tree-line.memo-v219-line > .explore-tree-name {position:static!important;display:block!important;width:auto!important;max-width:100%!important;min-width:0!important;margin:0!important;padding:0!important;text-indent:0!important;text-align:left!important;}
+#exploreView #exploreCards .memo-v173-leaf > .explore-tree-line.memo-v219-line::before,#exploreView #exploreCards .memo-v173-leaf > .explore-tree-line.memo-v219-line::after,#exploreView #exploreCards .memo-v173-leaf > .explore-tree-line.memo-v219-line > .explore-tree-name::before,#exploreView #exploreCards .memo-v173-leaf > .explore-tree-line.memo-v219-line > .explore-tree-name::after {content:none!important;display:none!important;}
+#exploreView #exploreCards .memo-v173-leaf > .explore-tree-line.memo-v219-line > :is(.explore-tree-leaf-space,.explore-tree-icon){display:none!important;}
+.memo-v219-marker{color:var(--group-fg,#803e99);font-size:.85rem;}
+.memo-v191-linked > .memo-v219-line > span.memo-v219-marker::before{content:'';width:12px;height:13px;border-left:1.5px solid #a9bfb2;border-bottom:1.5px solid #a9bfb2;transform:translateY(-5px);}
 </style></body></html>
 
