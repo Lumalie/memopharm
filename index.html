@@ -2760,7 +2760,7 @@ const draftKey=()=>currentUser?.id?"memofficine-editor-v3:"+currentUser.id:null;
 let editorId=null,editorOriginalSnapshot=null;
 function saveLocalDraft(){
  if(!admin||!editorId||$("editor").classList.contains("hidden"))return;
- if($("f-entry-type")?.value==="pathologie")return;
+ if($("f-entry-type")?.value==="pathologie"){const draft=memo241Drafts.get(editorId);if(draft)captureEditorFields(draft);return;}
  const m=meds.find(x=>x.id===editorId);if(!m)return;
  captureEditorFields(m);
   // Sauvegarder aussi les changements encore non validés des sous-onglets.
@@ -2906,6 +2906,7 @@ async function loadCloudMeds(){
  const requestedId=new URLSearchParams(window.location.search).get("fiche");
  selectedId=meds.find(m=>m.id===requestedId&&!isSourcesRecord(m))?.id||meds.find(m=>!isSourcesRecord(m))?.id||null;
  if(requestedId)openedSearchFiche=true;
+ if(wasEditing&&memo241Drafts.has(editorId)){renderFilters();renderResults();renderEditor(editorId);return;}
  if(!restoreLocalDraft()){
   renderFilters();renderResults();
   if(requestedId){
@@ -7412,10 +7413,16 @@ function memoAppendRubricEdit(host,med,section){
  button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();memoEditOneRubric(med,section)});
  host.append(button);
 }
+// V241 : brouillon pathologie isolé des données médicaments et du cloud.
+const memo241Drafts=new Map();
+function memo241Draft(base){
+ const titles=[['coup-oeil','👀 En un coup d’œil'],['alerte-delivrance','🚨 Alertes et orientation médicale'],['path-comprendre','Comprendre la pathologie'],['path-reconnaitre','Reconnaître la pathologie'],['path-traitement','Prise en charge thérapeutique'],['conseils-comptoir','💗 Conseils à l’officine'],['path-suivi','Prévention et suivi'],['sources','Sources et références']];
+ return {...clone(base),entry_type:'pathologie',published:false,dci:'',dosage:'',presentations:[],aliases:'',category:'',sections:titles.map(([id,title])=>({id,title,type:'text',content:'',enabled:true}))};
+}
 function renderEditor(id){
  if(!requireAdmin())return;
  openedSearchFiche=true;showView("home");$("searchLayout").classList.remove("hidden");
- const m=meds.find(x=>x.id===id);if(!m)return;
+ const m=memo241Drafts.get(id)||meds.find(x=>x.id===id);if(!m)return;
  if(editorId!==id){memoEditorActiveTab="identity";memoEditorOpenSection=null;}
  if(editorId!==id||!editorOriginalSnapshot)editorOriginalSnapshot=clone(m);
  if(isGroup(m)){
@@ -7423,12 +7430,12 @@ function renderEditor(id){
   const matches=GROUP_SECTIONS.every((t,i)=>core[i]?.id===t.id&&core[i]?.title===t.title&&core[i]?.type===t.type);
   if(!matches)applyGroupTemplate(m);
  }
- ensurePriorityCards(m);memo213Prepare(m);
+ if(m.entry_type!=="pathologie"){ensurePriorityCards(m);memo213Prepare(m);}
  editorId=id;editorLocation(id);
  $("detail").classList.add("hidden");$("editor").classList.remove("hidden");
  $("editor").innerHTML=`<div class="detailtop"><div><h2>${!m.published && m.name==="Nouvelle fiche"?"Nouvelle fiche":"Modifier la fiche"}</h2><div class="muted">Clique sur Enregistrer pour synchroniser les changements avec Supabase.</div></div><div class="editor-top-actions"><button type="button" id="backBtn">Retour à la fiche</button><button type="button" class="primary" id="saveMed">Enregistrer</button><button type="button" id="duplicateMed">Dupliquer</button><button type="button" class="danger" id="deleteMed">Supprimer la fiche</button></div></div>
  <div class="admin-grid" style="margin-top:18px">
-  <div class="full"><label for="f-entry-type">Type de fiche</label><select id="f-entry-type"><option value="groupe" ${isGroup(m)?"selected":""}>Fiche groupe</option><option value="molecule" ${isMolecule(m)?"selected":""}>Fiche molécule / association</option><option value="specialite" ${isSpecialiteFiche(m)?"selected":""}>Fiche spécialité</option>${!m.published&&editorOriginalSnapshot?.name==="Nouvelle fiche"?'<option value="pathologie">Fiche pathologie</option>':''}</select></div>
+  <div class="full"><label for="f-entry-type">Type de fiche</label><select id="f-entry-type"><option value="groupe" ${isGroup(m)?"selected":""}>Fiche groupe</option><option value="molecule" ${isMolecule(m)?"selected":""}>Fiche molécule / association</option><option value="specialite" ${isSpecialiteFiche(m)?"selected":""}>Fiche spécialité</option>${(m.entry_type==="pathologie"||(!m.published&&editorOriginalSnapshot?.name==="Nouvelle fiche"))?`<option value="pathologie" ${m.entry_type==="pathologie"?"selected":""}>Fiche pathologie</option>`:''}</select></div>
 
   <div class="full" id="memo-molecule-link"><label for="f-molecule-parent">Molécule / association de référence</label><select id="f-molecule-parent"><option value="">Aucune fiche liée</option>${meds.filter(x=>isMolecule(x)&&!x.deletedAt&&String(x.id)!==String(m.id)).map(x=>`<option value="${esc(x.id)}" ${String(moleculeParentId(m))===String(x.id)?"selected":""}>${esc(x.name)}</option>`).join("")}</select><p class="muted">Lien documentaire, sans héritage automatique des données médicales.</p></div>
   <div class="full" id="parent-group-wrap"><label for="f-parent-group">Groupe parent (facultatif)</label><select id="f-parent-group"><option value="">Aucun groupe</option>${groupOptions(m).map(g=>`<option value="${esc(g.id)}" ${parentGroupId(m)===g.id?"selected":""}>${esc(g.name)} — ${esc(g.category)}</option>`).join("")}</select><div class="muted" id="group-parent-help">Choisis librement un groupe parent, quelle que soit sa classe thérapeutique.</div></div>
@@ -7633,6 +7640,15 @@ function renderEditor(id){
     });
 };
  $("f-entry-type").onchange=()=>{
+  const chosen=$("f-entry-type").value;
+  if(chosen==='pathologie'&&m.entry_type!=='pathologie'){
+   const draft=memo241Draft(m);draft.name=$('f-name').value||m.name;memo241Drafts.set(id,draft);
+   memoEditorActiveTab='identity';memoEditorOpenSection=null;renderEditor(id);return;
+  }
+  if(m.entry_type==='pathologie'&&chosen!=='pathologie'){
+   if(!confirm('Quitter le brouillon pathologie ? Son contenu temporaire sera perdu.')){$('f-entry-type').value='pathologie';return;}
+   memo241Drafts.delete(id);memoEditorActiveTab='identity';renderEditor(id);return;
+  }
   if($("f-entry-type").value==="groupe"&&!isGroup(m)){
    const priorSections=m.sections||[];
    const priorParent=parentGroupId(m);
@@ -8160,7 +8176,7 @@ function renderEditor(id){
  drawSpecial();syncReference(false);
  const titlePrecision=document.createElement('div');titlePrecision.className='full';titlePrecision.innerHTML=`<label for="memo226-precision">Précision du titre (facultatif)</label><input id="memo226-precision" value="${esc(meta.memo226Precision??(meta.specialtyFormTitle?.showInTitle?meta.specialtyFormTitle.value:'')??'')}" placeholder="Ex. : gélule, suppositoire"><p class="muted" id="memo226-preview"></p>`;identityGrid.append(titlePrecision);const previewTitle=()=>{$('memo226-preview').textContent='Aperçu : '+($('f-name').value||'Nom de la spécialité')+($('memo226-precision').value.trim()?', '+$('memo226-precision').value.trim():'');};$('memo226-precision').addEventListener('input',previewTitle);$('f-name').addEventListener('input',previewTitle);previewTitle();
  const layoutFields={titlePrecision,type:typeField,composition,specialComposition,treeMode,parent:parentField,classes:$('f-extra-classes')?.closest('.explorer-class-custom'),indications:$('f-indications')?.closest('.explorer-class-custom'),princeps:$('princeps-editor-wrap'),badges:$('memo-badge-links-editor'),repro:$('memo-repro-editor'),reg:identityGrid.querySelector(':scope > .memo-reg-editor'),name:$('f-name').closest('.memo-name-flags-row'),link:$('memo-molecule-link')};
- const pathIdentity=document.createElement('div');pathIdentity.className='full memo239-path-field';pathIdentity.innerHTML='<label for="memo239-aliases">Synonymes (facultatif)</label><input id="memo239-aliases" placeholder="Ex. : cloque, phlyctène"><label for="memo239-category" style="margin-top:12px">Catégorie</label><input id="memo239-category" placeholder="Ex. : Dermatologie"><p class="muted">Prototype : identité uniquement, sans enregistrement ni publication.</p>';identityGrid.append(pathIdentity);
+ const pathIdentity=document.createElement('div');pathIdentity.className='full memo239-path-field';pathIdentity.innerHTML='<label for="memo239-aliases">Synonymes (facultatif)</label><input id="memo239-aliases" placeholder="Ex. : cloque, phlyctène"><label for="memo239-category" style="margin-top:12px">Catégorie</label><input id="memo239-category" placeholder="Ex. : Dermatologie"><p class="muted">Prototype : identité et rubriques temporaires, sans publication.</p>';identityGrid.append(pathIdentity);$('memo239-aliases').value=m.entry_type==='pathologie'?m.aliases||'':'';$('memo239-category').value=m.entry_type==='pathologie'?m.category||'':'';
  const layoutOrder=[...identityGrid.children];
  const linked=document.createElement('div');linked.className='full memo203-classification';linked.innerHTML='<label>Fiches rattachées</label>'+ (meds.filter(x=>!x.deletedAt&&String(parentGroupId(x))===String(m.id)).map(x=>`<p style="margin:6px 0">↳ ${esc(x.name)}</p>`).join('')||'<p class="muted">Aucune fiche rattachée.</p>');
  function memo203Layout(){
@@ -8173,9 +8189,9 @@ function renderEditor(id){
   pathIdentity.hidden=kind!=='pathologie';
   const pathMode=kind==='pathologie';
   for(const el of layoutOrder)el.classList.toggle('memo239-path-hidden',pathMode&&![typeField,layoutFields.name,pathIdentity].includes(el));
-  for(const key of ['general','tracking']){const btn=nav.querySelector(`[data-memo-tab="${key}"]`);if(btn)btn.disabled=pathMode;}
+  for(const key of ['general','tracking']){const btn=nav.querySelector(`[data-memo-tab="${key}"]`);if(btn)btn.disabled=pathMode&&key==='tracking';}
   for(const id of ['saveMed','memo-editor-save-bottom','duplicateMed'])if($(id))$(id).disabled=pathMode;
-  if(pathMode){showMemoTab('identity');const variantTab=nav.querySelector('[data-memo-tab="variants"]');variantTab.hidden=true;variantTab.style.display='none';typeField.classList.add('memo239-path-field');layoutFields.name.classList.add('memo239-path-field');$('f-name-label').textContent='Nom de la pathologie';$('f-name').placeholder='Ex. : Ampoules';identityGrid.append(typeField,layoutFields.name,pathIdentity);return;}
+  if(pathMode){if(!['identity','general'].includes(memoEditorActiveTab))showMemoTab('identity');const variantTab=nav.querySelector('[data-memo-tab="variants"]');variantTab.hidden=true;variantTab.style.display='none';typeField.classList.add('memo239-path-field');layoutFields.name.classList.add('memo239-path-field');$('f-name-label').textContent='Nom de la pathologie';$('f-name').placeholder='Ex. : Ampoules';identityGrid.append(typeField,layoutFields.name,pathIdentity);return;}
   typeField.classList.remove('memo239-path-field');layoutFields.name.classList.remove('memo239-path-field');$('f-name').placeholder='Ex. : Tardyferon';
   layoutOrder.forEach(el=>{el.classList.remove('memo203-identity','memo203-classification','memo203-safety','memo203-reg','memo203-half','memo210-commercial');identityGrid.append(el)});
   const classification=['Classification et rattachements','#32694f','#cbded0','classification',['parent','classes','indications',...(active?['princeps']:kind==='specialite'?['treeMode']:[])]];
@@ -8685,7 +8701,16 @@ function captureEditorFields(m){
  const get=id=>$(id)?.value;
  if(get("f-entry-type")===undefined)return;
  const kind=get("f-entry-type");
- if(kind==="pathologie")return; // V239 : aperçu identité uniquement
+ if(kind==="pathologie"){
+  if(m.entry_type!=='pathologie')return;
+  m.name=get('f-name')||'';m.aliases=get('memo239-aliases')||'';m.category=get('memo239-category')||'';
+  for(const card of $('editor').querySelectorAll('.section-editor[data-section]:not([data-variant-section])')){
+   const sec=m.sections[Number(card.dataset.section)];if(!sec)continue;
+   const title=card.querySelector('[data-field="title"]');if(title)sec.title=title.value;
+   const rich=card.querySelector('.memo-rich-editor');const content=card.querySelector('[data-field="content"]');
+   if(rich&&rich.dataset.memoRichWired==='1')sec.content=memoRichSerialize(rich);else if(content)sec.content=content.value;
+  }return;
+ }
  m.entry_type=kind==="groupe"||kind==="molecule"?"dci":kind;
  setHierarchy(m,kind,get("f-parent-group")||"");m.name=(get("f-name")||"").trim()||"Fiche sans nom";m.dosage=kind==="groupe"?"":kind==="molecule"?m.dosage:(get("f-dosage")||"").trim();
  m.dci=isDciFamilyType(m)?"":[...($("dciEntries")?.querySelectorAll("[data-dci-entry]")||[])].map(input=>input.value.trim()).filter(Boolean).join(" + ");
@@ -8787,7 +8812,7 @@ function captureEditorFields(m){
 
  });
 }
-function sectionAction(action,index,id){const m=meds.find(x=>x.id===id);if(!m)return;captureEditorFields(m);const ss=m.sections;
+function sectionAction(action,index,id){const m=memo241Drafts.get(id)||meds.find(x=>x.id===id);if(!m)return;captureEditorFields(m);const ss=m.sections;
  if(action==="up"&&index>0)[ss[index-1],ss[index]]=[ss[index],ss[index-1]];
  if(action==="down"&&index<ss.length-1)[ss[index+1],ss[index]]=[ss[index],ss[index+1]];
  if(action==="toggle"){
@@ -8803,7 +8828,7 @@ function sectionAction(action,index,id){const m=meds.find(x=>x.id===id);if(!m)re
  }
  if(action==="remove"){if(ss[index]?.id==="variant-meta")return toast("Les métadonnées techniques ne peuvent pas être supprimées.");if(!confirm("Retirer cette rubrique de la fiche ?"))return;ss.splice(index,1)}
  memoEditorActiveTab="general";memoEditorOpenSection=null;renderEditor(id);saveLocalDraft()}
-function addSection(id,type){const m=meds.find(x=>x.id===id);if(!m)return;captureEditorFields(m);m.sections.push({id:"custom-"+crypto.randomUUID(),title:"Nouvelle rubrique",type,content:type==="table"?"Colonne 1 | Colonne 2\nÀ renseigner | À renseigner":"À compléter à partir d’une source vérifiée.",enabled:true,imageData:"",imageUrl:"",imageCaption:""});memoEditorActiveTab="general";memoEditorOpenSection=m.sections.length-1;renderEditor(id);saveLocalDraft()}
+function addSection(id,type){const m=memo241Drafts.get(id)||meds.find(x=>x.id===id);if(!m)return;captureEditorFields(m);m.sections.push({id:"custom-"+crypto.randomUUID(),title:"Nouvelle rubrique",type,content:type==="table"?"Colonne 1 | Colonne 2\nÀ renseigner | À renseigner":"À compléter à partir d’une source vérifiée.",enabled:true,imageData:"",imageUrl:"",imageCaption:""});memoEditorActiveTab="general";memoEditorOpenSection=m.sections.length-1;renderEditor(id);saveLocalDraft()}
 // V113 étape 7 : les formes/dosages sont préparés comme composants de la molécule.
 // Validation avant toute écriture cloud : une variante incomplète ne doit pas
 // laisser une molécule déjà enregistrée avec seulement une partie de ses enfants.
@@ -8838,7 +8863,7 @@ function prepareMoleculeVariants(m){
 let editorSaveInProgress=false;
 async function saveEditor(id){if(!requireAdmin())return;
  if(editorSaveInProgress)return;
- if($("f-entry-type")?.value==="pathologie"){toast("Prototype identité : enregistrement indisponible.");return;}
+ if($("f-entry-type")?.value==="pathologie"){toast("Prototype pathologie : enregistrement cloud indisponible.");return;}
  const m=meds.find(x=>x.id===id);if(!m)return;
  editorSaveInProgress=true;
  const button=$("saveMed");
