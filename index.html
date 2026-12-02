@@ -5085,7 +5085,7 @@ function memoReproBadges(m){
  }).join('')+'</div>';
 }
 // Liens de référence personnalisables par fiche (aucun lien imposé).
-const MEMO_BADGE_LINK_TYPES=[['mte','MTE'],['photo','Photosensibilisant'],['exception','EXC'],['stup','STUP'],['vigilance','Vigilance']];
+const MEMO_BADGE_LINK_TYPES=[['mte','MTE'],['photo','Photosensibilisant'],['exception','EXC'],['stup','STUP'],['asStup','AS STUP'],['vigilance','Vigilance']];
 function memoRawBadgeLinks(m){return Object.assign({},...(m?.sections||[]).slice().reverse().map(sec=>sec?.badgeSourceLinks||{}));}
 function memoBadgeLinks(m){const out=memoRawBadgeLinks(m),p=memo193Parent(m);if(p)for(const k of ['mte','stup','exception'])if(memo193Inherited(m,k))out[k]=memoRawBadgeLinks(p)[k]||'';return out;}
 function memoDrivingLevel(m){const flags=practicalFlags(m);return Number(flags.vigilanceLevel||0);}
@@ -5093,7 +5093,7 @@ function memoDrivingSource(m){return memoSafeSource(String(memoBadgeLinks(m).vig
 
 function memo208BadgeControls(grid){
  const colors={1:'#d4a900',2:'#e77d20',3:'#d62932'};
- const defs=[['f-mte','mte','MTE','Marge thérapeutique étroite'],['f-photosensitizing','photo','','Photosensibilisant'],['f-exception','exception','EXC','Médicament d’exception'],['f-stup','stup','STUP','Stupéfiant']];
+ const defs=[['f-mte','mte','MTE','Marge thérapeutique étroite'],['f-photosensitizing','photo','','Photosensibilisant'],['f-exception','exception','EXC','Médicament d’exception'],['f-stup','stup','STUP','Stupéfiant'],['f-as-stup','as-stup','AS<br>STUP','Assimilé stupéfiant']];
  for(const [id,kind,abbr,desc] of defs){const input=grid.querySelector('#'+id);if(!input)continue;const label=input.closest('label');const old=label.querySelector('span');if(old)old.remove();const badge=document.createElement('span');badge.className='memo-v67-alert memo-v69-'+kind;badge.innerHTML=kind==='photo'?'<span class="memo-v67-sun" aria-hidden="true"></span>':'<span class="memo-v67-mte">'+abbr+'</span>';badge.setAttribute('aria-hidden','true');const text=document.createElement('span');text.textContent=desc;label.append(badge,text);label.classList.add('memo208-badge-choice');}
  const select=grid.querySelector('#f-vigilance');if(!select)return;const label=select.closest('label');const choices=document.createElement('div');choices.className='memo208-driving';choices.setAttribute('role','group');choices.setAttribute('aria-label','Vigilance / conduite');select.hidden=true;label.after(choices);
  for(const n of [0,1,2,3]){const b=document.createElement('button');b.type='button';b.className=n?'memo-v67-alert memo-v69-vigilance memo-driving-'+n:'memo208-none';b.innerHTML=n?`<svg width="46" height="46" viewBox="0 0 100 90" aria-hidden="true"><path d="M50 7 L94 82 H6 Z" fill="white" stroke="${colors[n]}" stroke-width="8" stroke-linejoin="round"/><g transform="translate(0 4)"><path d="M25 57 Q25 50 36 48 L45 39 Q55 35 65 40 L75 49 Q82 50 81 60 L77 64 H26 Z" fill="#171717"/><path d="M40 48 L48 41 H54 V48 Z M58 41 H63 L71 48 H58 Z" fill="white"/><circle cx="36" cy="63" r="7" fill="#171717" stroke="white" stroke-width="2"/><circle cx="70" cy="63" r="7" fill="#171717" stroke="white" stroke-width="2"/></g></svg>`:'Aucun';b.title=n?'Niveau '+n:'Aucun';b.setAttribute('aria-label',b.title);b.onclick=()=>{select.value=String(n);select.dispatchEvent(new Event('change',{bubbles:true}));};choices.append(b);}
@@ -5108,6 +5108,7 @@ function memoBadgeSourceEditor(m){
   ['photo','Photosensibilisant','f-photosensitizing',flags.photosensitizing===true],
   ['exception','EXC — Médicament d’exception','f-exception',flags.exception===true],
   ['stup','STUP — Stupéfiant','f-stup',flags.stup===true],
+  ['asStup','AS STUP — Assimilé stupéfiant','f-as-stup',flags.asStup===true],
   ['vigilance','Vigilance / conduite','f-vigilance',false]
  ];
  return `<div class="full explorer-class-custom" id="memo-badge-links-editor"><label class="explorer-section-heading">Badges de vigilance</label><div class="memo-badge-source-grid">${choices.map(([key,label,id,checked])=>`<div class="memo-badge-source-item ${key==='vigilance'?'memo-driving-editor':''}"><label class="memo-badge-source-choice" for="${id}">${key==='vigilance'?`<span>${label}</span><select id="f-vigilance" aria-label="Niveau de vigilance">${[[0,"Aucun"],[1,"Niveau 1 — jaune"],[2,"Niveau 2 — orange"],[3,"Niveau 3 — rouge"]].map(([n,t])=>`<option value="${n}" ${Number(flags.vigilanceLevel||0)===n?"selected":""}>${t}</option>`).join("")}</select>`:`<input type="checkbox" id="${id}" ${checked?'checked':''}>`} ${key==='vigilance'?'':`<span>${label}</span>`}</label><input type="url" id="memo-badge-url-${key}" data-memo-badge-url="${key}" aria-label="Lien de référence pour ${esc(label)}" value="${esc(saved[key]||'')}" placeholder="https://…" inputmode="url" autocomplete="url">${["mte","stup","exception"].includes(key)?memo193ModeField(m,key):""}</div>`).join('')}</div></div>`;
@@ -5119,9 +5120,9 @@ function memoV67Alerts(m,p=null,rootOverride=null){
  const legacy=practicalFlags(root).vigilance===true&&!level;
  const drivingTips={1:["Soyez prudent. Ne pas conduire sans avoir lu la notice.","Vigilance requise.","Le risque est faible mais individuel. Lire la notice pour vérifier les effets secondaires possibles avant de conduire."],2:["Soyez très prudent. Ne pas conduire sans l’avis d’un professionnel de santé.","Avis médical requis.",""],3:["Attention, danger : ne pas conduire. Pour la reprise de la conduite, demandez l’avis d’un médecin.","Interdiction de conduire.",""]};
  const drivingTip=drivingTips[level]||["Niveau non renseigné.","À vérifier dans le RCP.",""];
- const specs=[['mte',practicalMTE(m,p),'MTE','Médicament à marge thérapeutique étroite'],['photo',practicalPhotosensitive(m,p),'Photosensibilisant','Photosensibilisation'],['exception',practicalFlags(root).exception===true,'EXC','Médicament d’exception'],['stup',practicalFlags(root).stup===true,'STUP','Stupéfiant'],['vigilance',[1,2,3].includes(level),'Vigilance',level?`Vigilance — niveau ${level}`:'Vigilance — niveau à préciser']];
+ const specs=[['mte',practicalMTE(m,p),'MTE','Médicament à marge thérapeutique étroite'],['photo',practicalPhotosensitive(m,p),'Photosensibilisant','Photosensibilisation'],['exception',practicalFlags(root).exception===true,'EXC','Médicament d’exception'],['stup',practicalFlags(root).stup===true,'STUP','Stupéfiant'],['as-stup',practicalFlags(root).asStup===true,'AS<br>STUP','Assimilé stupéfiant'],['vigilance',[1,2,3].includes(level),'Vigilance',level?`Vigilance — niveau ${level}`:'Vigilance — niveau à préciser']];
  return specs.filter(x=>x[1]).map(([kind,_,label,title])=>{
-  const url=kind==='vigilance'?memoDrivingSource(root):memoSafeSource(sourceLinks[kind]);
+  const url=kind==='vigilance'?memoDrivingSource(root):memoSafeSource(sourceLinks[kind==='as-stup'?'asStup':kind]);
   const tag=url?'a':'span';
   const attrs=url?` href="${esc(url)}" target="_blank" rel="noopener noreferrer"`:' tabindex="0"';
   const tip=url?'Ouvrir la source renseignée ↗':'Aucun lien renseigné : modifier la fiche pour ajouter une source';
@@ -5583,7 +5584,7 @@ document.addEventListener("copy",event=>{
 function formatDateFR(raw){const m=String(raw||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1]}`:String(raw||"")}
 function safeHttp(url){try{const u=new URL(url);return ["https:","http:"].includes(u.protocol)?u.href:""}catch{return ""}}
 function memoRawFlags(m){return Object.assign({},...(m?.sections||[]).slice().reverse().map(sec=>sec?.practicalFlags||{}))}
-function practicalFlags(m){const out=memoRawFlags(m),p=memo193Parent(m);if(p)for(const k of ['mte','stup','exception'])if(memo193Inherited(m,k))out[k]=memoRawFlags(p)[k]===true;return out;}
+function practicalFlags(m){const out=memoRawFlags(m),p=memo193Parent(m);if(p)for(const k of ['mte','stup','exception'])if(memo193Inherited(m,k))out[k]=memoRawFlags(p)[k]===true;if(out.asStup===true)out.stup=false;return out;}
 function moleculeForDosage(m){return meds.find(x=>String(x.id)===String(moleculeParentId(m)))||null}
 function practicalPhotosensitive(m,p=null){
  const root=(isMolecule(m)||isSpecialiteFiche(m))?m:moleculeForDosage(m);
@@ -8118,8 +8119,13 @@ function renderEditor(id){
  composition.memo202Refresh=refreshComposition;
  composition.memo201Read=()=>({nature:componentNames().length>1?'association':'single',custom,components:components.filter(c=>String(c.name||'').trim()).map(c=>({...c,name:c.name.trim()}))});
  composition.classList.toggle('hidden',$('f-entry-type').value!=='molecule');$('f-name').parentElement.classList.toggle('hidden',$('f-entry-type').value==='molecule');drawComponents();
- const badgeGrid=$('memo-badge-links-editor')?.querySelector('.memo-badge-source-grid');if(badgeGrid){const items=[...badgeGrid.children];for(const [title,indices] of [['Vigilance pharmacologique',[0,1]],['Statuts réglementaires',[2,3]]]){const heading=document.createElement('strong');heading.style.gridColumn='1 / -1';heading.textContent=title;badgeGrid.append(heading);for(const i of indices)if(items[i])badgeGrid.append(items[i]);}if(items[4])badgeGrid.append(items[4]);for(const item of items){const control=item.querySelector('input[type=checkbox],select');const url=item.querySelector('input[type=url]');if(control&&url){const refresh=()=>{url.hidden=!(control.type==='checkbox'?control.checked:Number(control.value)>0)&&!url.value;};control.addEventListener('change',refresh);refresh();}}}
- if(badgeGrid)memo208BadgeControls(badgeGrid);
+ const badgeGrid=$('memo-badge-links-editor')?.querySelector('.memo-badge-source-grid');if(badgeGrid){const items=[...badgeGrid.children];for(const [title,indices] of [['Vigilance pharmacologique',[0,1]],['Statuts réglementaires',[2,3,4]]]){const heading=document.createElement('strong');heading.style.gridColumn='1 / -1';heading.textContent=title;badgeGrid.append(heading);for(const i of indices)if(items[i])badgeGrid.append(items[i]);}if(items[5])badgeGrid.append(items[5]);for(const item of items){const control=item.querySelector('input[type=checkbox],select');const url=item.querySelector('input[type=url]');if(control&&url){const refresh=()=>{url.hidden=!(control.type==='checkbox'?control.checked:Number(control.value)>0)&&!url.value;};control.addEventListener('change',refresh);refresh();}}}
+ if(badgeGrid){memo208BadgeControls(badgeGrid);
+ const a=$('f-as-stup'), b=$('f-stup');
+ const localStup=()=>{const mode=badgeGrid.querySelector('[data-badge-inheritance="stup"]');if(mode){mode.value='local';mode.dispatchEvent(new Event('change',{bubbles:true}));}};
+ a?.addEventListener('change',()=>{if(a.checked){localStup();b.checked=false;b.dispatchEvent(new Event('change',{bubbles:true}));}});
+ b?.addEventListener('change',()=>{if(b.checked&&a.checked){a.checked=false;a.dispatchEvent(new Event('change',{bubbles:true}));}});
+ }
  // V203 — disposition thématique, sans recréer les contrôles ni modifier les données.
  const specialComposition=document.createElement('div');specialComposition.id='memo215-composition';specialComposition.className='full';identityGrid.append(specialComposition);
  const oldParent=meds.find(x=>String(x.id)===String(moleculeParentId(m))&&isMolecule(x));
@@ -8701,7 +8707,7 @@ function captureEditorFields(m){
   m.sections[0].specialtyFormTitle={value:(get("f-specialty-form")||"").trim(),showInTitle:!!$("f-specialty-form-in-title")?.checked};
   m.form=m.sections[0].specialtyFormTitle.value;
  }
- if(kind==="molecule"||kind==="specialite")m.sections[0].practicalFlags={...memoRawFlags(m),photosensitizing:!!$("f-photosensitizing")?.checked,mte:!!$("f-mte")?.checked,exception:!!$("f-exception")?.checked,stup:!!$("f-stup")?.checked,vigilance:Number($("f-vigilance")?.value||0)>0,vigilanceLevel:Number($("f-vigilance")?.value||0)};
+ if(kind==="molecule"||kind==="specialite")m.sections[0].practicalFlags={...memoRawFlags(m),photosensitizing:!!$("f-photosensitizing")?.checked,mte:!!$("f-mte")?.checked,exception:!!$("f-exception")?.checked,stup:!!$("f-stup")?.checked&&!$("f-as-stup")?.checked,asStup:!!$("f-as-stup")?.checked,vigilance:Number($("f-vigilance")?.value||0)>0,vigilanceLevel:Number($("f-vigilance")?.value||0)};
  if(kind==="molecule"||kind==="specialite"){
   const sourceLinks={};
   for(const [key] of MEMO_BADGE_LINK_TYPES){
@@ -8715,10 +8721,11 @@ function captureEditorFields(m){
   }
   m.sections[0].badgeSourceLinks=sourceLinks;
   if(kind==="specialite")m.sections[0].badgeInheritance=Object.fromEntries([...$("editor").querySelectorAll("[data-badge-inheritance]")].map(el=>[el.dataset.badgeInheritance,el.value]));
+  if(m.sections[0].practicalFlags?.asStup&&kind==="specialite")m.sections[0].badgeInheritance.stup="local";
   // Prevent stale metadata on reordered rubrics from reviving old values.
   for(const sec of m.sections.slice(1)){
-   if(sec.badgeSourceLinks)delete sec.badgeSourceLinks.vigilance;
-   if(sec.practicalFlags){delete sec.practicalFlags.vigilance;delete sec.practicalFlags.vigilanceLevel;}
+   if(sec.badgeSourceLinks){delete sec.badgeSourceLinks.vigilance;delete sec.badgeSourceLinks.asStup;}
+   if(sec.practicalFlags){delete sec.practicalFlags.vigilance;delete sec.practicalFlags.vigilanceLevel;delete sec.practicalFlags.asStup;}
   }
  }
  if(kind==="dci"||kind==="molecule"){
@@ -10095,5 +10102,9 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 #exploreView.memo-explore-idle .memo-v173-leaf:not(.memo-v191-branch):not(.memo-v191-linked) > .explore-tree-line::before {align-self:flex-start!important;line-height:1.232rem!important;}
 #exploreView.memo-explore-idle .memo-v173-leaf.memo-v191-linked > .explore-tree-line::before {align-self:flex-start!important;transform:none!important;}
 </style>
-</body></html>
+<style id="memo-v234-as-stup">
+.memo-v67-practical .memo-v67-alert.memo-v69-as-stup,#editor .memo208-badge-choice .memo-v69-as-stup{border-color:#b59ae4;color:#51287e;background:#fff}
+.memo-v69-as-stup .memo-v67-mte{font-size:11px!important;line-height:1.05;text-align:center}
+#editor .memo208-badge-choice input:checked+.memo-v69-as-stup{background:#fff;border-color:#6a3d9a;box-shadow:0 0 0 2px #b59ae4;color:#51287e}
+</style></body></html>
 
