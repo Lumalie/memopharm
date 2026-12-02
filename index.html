@@ -8166,6 +8166,10 @@ function renderEditor(id){
  function memo203Layout(){
   identityGrid.querySelectorAll(':scope > .memo203-heading').forEach(el=>el.remove());linked.remove();
   const kind=$('f-entry-type').value;titlePrecision.classList.toggle('hidden',kind!=='specialite');const active=kind==='molecule';identityGrid.classList.add('memo203-molecule');identityGrid.dataset.layoutKind=kind;
+  // Reset the previous type's visual classes before the pathologie early return.
+  for(const el of [typeField,layoutFields.name])el.classList.remove('memo203-identity','memo203-classification','memo203-safety','memo203-reg','memo203-half','memo210-commercial');
+  const previousLegacy=identityGrid.querySelector(':scope > .memo210-legacy');
+  if(previousLegacy)previousLegacy.classList.toggle('memo239-path-hidden',kind==='pathologie');
   pathIdentity.hidden=kind!=='pathologie';
   const pathMode=kind==='pathologie';
   for(const el of layoutOrder)el.classList.toggle('memo239-path-hidden',pathMode&&![typeField,layoutFields.name,pathIdentity].includes(el));
@@ -8188,7 +8192,7 @@ function renderEditor(id){
   if(kind==='groupe')identityGrid.append(linked);
   const ordered=new Set([typeField,...groups.flatMap(g=>g[4].map(k=>layoutFields[k]))]);
   layoutOrder.filter(el=>!ordered.has(el)).forEach(el=>identityGrid.append(el));
-  identityGrid.querySelector(':scope > .memo210-legacy')?.remove();
+  const oldLegacy=identityGrid.querySelector(':scope > .memo210-legacy');if(oldLegacy){for(const child of [...oldLegacy.children])if(child.tagName!=='SUMMARY')identityGrid.append(child);oldLegacy.remove();}
   if(kind==='specialite'){
    const legacy=document.createElement('details');legacy.className='full memo210-legacy';legacy.innerHTML='<summary>Anciennes informations de forme et composition (à vérifier avant migration)</summary>';
    for(const id of ['f-specialty-form-wrap','f-dci-wrap']){const el=$(id);if(el)legacy.append(el)}
@@ -10130,6 +10134,12 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 #searchPreview .memo-preview-vigilance .memo-v67-practical:not(:empty){display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-end!important;flex:none!important}
 .memo-v67-practical .memo-v69-vigilance{grid-column:auto!important;order:100!important;align-self:center!important}
 .memo-v67-practical .memo-v69-as-stup .memo-v67-mte{color:#51287e!important}
+</style>
+<style id="memo240-path-colors">
+#editor #memo-panel-identity [data-layout-kind="pathologie"] > .memo239-path-field{--sub-ink:#88466f;--dd-ink:#88466f;--dd-bg:#efd4e4;--dd-hover:#e8c4da;}
+#editor #memo-panel-identity [data-layout-kind="pathologie"] > .memo239-path-field label{color:#88466f!important;}
+#editor #memo-panel-identity [data-layout-kind="pathologie"] > .memo239-path-field :is(input,select):focus{border-color:#a15c85!important;outline:2px solid #a15c85!important;outline-offset:-1px;box-shadow:none!important;}
+#editor #memo-panel-identity [data-layout-kind="pathologie"] #f-entry-type{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='8' fill='%23efd4e4'/%3E%3Cpath d='m8.75 10.875 4.25 4.25 4.25-4.25' fill='none' stroke='%2388446f' stroke-width='1.42' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;}
 </style>
 </body></html>
 
