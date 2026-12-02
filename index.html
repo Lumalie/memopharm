@@ -10106,5 +10106,17 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 .memo-v67-practical .memo-v67-alert.memo-v69-as-stup,#editor .memo208-badge-choice .memo-v69-as-stup{border-color:#b59ae4;color:#51287e;background:#fff}
 .memo-v69-as-stup .memo-v67-mte{font-size:11px!important;line-height:1.05;text-align:center}
 #editor .memo208-badge-choice input:checked+.memo-v69-as-stup{background:#fff;border-color:#6a3d9a;box-shadow:0 0 0 2px #b59ae4;color:#51287e}
-</style></body></html>
+</style>
+<style id="memo-v235-badge-alignment">
+/* Keep reproductive badges aligned with the first regulatory row. */
+#detail #detailPublicActions .memo-v67-vigilance:has(.memo-v69-vigilance),
+#searchPreview .memo-preview-vigilance:has(.memo-v69-vigilance){align-items:flex-start!important}
+.memo-v67-practical:has(.memo-v69-vigilance){grid-template-columns:repeat(var(--memo-reg-cols,1),max-content);align-items:start;justify-items:end}
+.memo-v67-practical:has(.memo-v69-vigilance):has(> .memo-v67-alert:nth-child(3)){--memo-reg-cols:2}
+.memo-v67-practical:has(.memo-v69-vigilance):has(> .memo-v67-alert:nth-child(4)){--memo-reg-cols:3}
+.memo-v67-practical:has(.memo-v69-vigilance):has(> .memo-v67-alert:nth-child(5)){--memo-reg-cols:4}
+.memo-v67-practical:has(.memo-v69-vigilance):has(> .memo-v67-alert:nth-child(6)){--memo-reg-cols:5}
+.memo-v67-practical .memo-v69-as-stup .memo-v67-mte{color:inherit}
+</style>
+</body></html>
 
