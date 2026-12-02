@@ -5298,6 +5298,24 @@ function memoV190TitleLinks(m){
  return items.length?`<span class="memo-v190-related"><span class="memo-v190-separator" aria-hidden="true">|</span> <span>${items.join(', ')}</span></span>`:'';
 }
 
+// V242 : aperçu local, sans modifier la fiche source ni le cloud.
+function memo242Preview(m){
+ const root=$('detail');const editor=$('editor');
+ const sections=(m.sections||[]).filter(s=>s.enabled!==false&&(String(s.content||'').trim()||s.imageData||s.imageUrl));
+ const alert=sections.find(s=>s.id==='alerte-delivrance');
+ const glance=sections.find(s=>s.id==='coup-oeil');
+ const advice=sections.find(s=>s.id==='conseils-comptoir');
+ const docs=sections.filter(isDocumentationSection);
+ const regular=sections.filter(s=>s!==alert&&s!==glance&&s!==advice&&!isDocumentationSection(s));
+ root.innerHTML=`<div class="detailtop"><div><div class="group-kicker" style="color:#88466f">Fiche pathologie</div><div class="memo-v190-title-row"><h2 style="color:#88466f">${esc(m.name||'Nouvelle pathologie')}</h2></div><div>${m.category?`<span class="tag" style="background:#f5e5ef;color:#88466f;border-color:#d6a9c6">${esc(m.category)}</span>`:''}</div>${m.aliases?`<div class="muted">Synonymes : ${esc(m.aliases)}</div>`:''}</div><div class="editor-top-actions"><button type="button" id="memo242-return">Retour à l’éditeur</button></div></div><p class="muted">Prévisualisation locale · Brouillon non publié</p>
+ ${alert?`<div class="priority-card priority-alert">${renderPrioritySection(alert)}</div>`:''}
+ ${glance?`<div class="group-glance">${renderPrioritySection(glance)}</div>`:''}
+ ${advice?`<div class="priority-card priority-advice">${renderPrioritySection(advice)}</div>`:''}
+ <div class="molecule-general-inner memo-v85-specialty-rubrics memo-v196-direct">${regular.map(s=>`<details class="memo-v74-rubric" open><summary>${esc(s.title||'Information')}<span class="memo-v74-chevron" aria-hidden="true"></span></summary><div class="memo-v74-rubric-content">${renderSection(s)}</div></details>`).join('')}</div>
+ ${docs.map(s=>`<details class="memo-combined-sources"><summary>${esc(s.title)}</summary><div class="memo-sources-inner">${renderSection(s)}</div></details>`).join('')}`;
+ editor.classList.add('hidden');root.classList.remove('hidden');
+ $('memo242-return').onclick=()=>{root.classList.add('hidden');editor.classList.remove('hidden');};
+}
 function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDosageId=null){
  // Capture uniquement la variante de la fiche actuellement visible.
  const currentDoseButton=document.querySelector('#detail .molecule-dose-strip [data-molecule-dose][aria-selected="true"]');
@@ -8340,6 +8358,10 @@ function renderEditor(id){
  const emptyDoseTitle=$("f-dose-title-wrap");
  if(emptyDoseTitle&&!emptyDoseTitle.textContent.trim()&&!emptyDoseTitle.children.length)emptyDoseTitle.classList.add("hidden");
 
+ if(m.entry_type==='pathologie'){
+  const preview=document.createElement('button');preview.type='button';preview.textContent='Prévisualiser la fiche';preview.className='primary';$('backBtn').after(preview);
+  preview.onclick=()=>{captureEditorFields(m);memo242Preview(m);};
+ }
  $("backBtn").onclick=()=>{
   // Annuler réellement les modifications locales, y compris la conversion
   // automatique des anciennes rubriques en modèle de groupe.
