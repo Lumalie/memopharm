@@ -5270,11 +5270,16 @@ function memoV190TitleLinks(m){
  const link=(target,name,kind)=>{const url=new URL(location.href);url.hash='';url.search='';url.searchParams.set('fiche',String(target.id));return `<a class="memo-v190-link ${kind}" href="${esc(url.href)}" data-v190-fiche="${esc(target.id)}">${esc(name)}</a>`};
  let items=[];
  if(isMolecule(m)){
-  const children=visible.filter(x=>isSpecialiteFiche(x)&&String(moleculeParentId(x))===String(m.id));
+  const children=visible.filter(x=>isSpecialiteFiche(x)&&String(memo224NavigationMolecule(x)?.id)===String(m.id));
   const names=m.sections?.[0]?.princepsNames||[];
   const used=new Set();
-  items=names.map(name=>{const matches=children.filter(x=>norm(x.name)===norm(name));const target=matches.length===1?matches[0]:null;if(target)used.add(String(target.id));const status=memoPrincepsStatus(m,name);return target?link(target,name,'specialty')+(status?' '+memoPrincepsDisplay(m,name).replace(/^[\s\S]*?(<span class="memo-nsfp-badge">NSFP<\/span>)[\s\S]*$/,'$1'):''):memoPrincepsDisplay(m,name)});
-  items.push(...children.filter(x=>!used.has(String(x.id))).map(x=>link(x,x.name,'specialty')));
+  items=names.flatMap(name=>{
+   const matches=children.filter(x=>norm(x.name)===norm(name)&&!used.has(String(x.id)));
+   if(!matches.length)return children.some(x=>norm(x.name)===norm(name))?[]:[memoPrincepsDisplay(m,name)];
+   const status=memoPrincepsStatus(m,name);
+   return matches.map(target=>{used.add(String(target.id));return link(target,displayMedName(target),'specialty')+(status?' <span class="memo-nsfp-badge">NSFP</span>':'');});
+  });
+  items.push(...children.filter(x=>!used.has(String(x.id))).map(x=>link(x,displayMedName(x),'specialty')));
  }else if(isSpecialiteFiche(m)){
   const parent=visible.find(x=>isMolecule(x)&&String(x.id)===String(moleculeParentId(m)));if(parent)items=[link(parent,displayMedName(parent),'molecule')];
  }
@@ -7502,7 +7507,7 @@ function renderEditor(id){
  showFlags();
  panels.general.append(sectionHint,sectionsRoot,sectionActions);
  if(isMolecule(m)){
- const links=document.createElement("div");links.className="full";links.innerHTML='<h3>Spécialités liées</h3>'+ (meds.filter(x=>isSpecialiteFiche(x)&&!x.deletedAt&&String(moleculeParentId(x))===String(m.id)).map(x=>`<p>${esc(x.name)}</p>`).join("")||'<p class="muted">Aucune spécialité liée.</p>');$("princeps-editor-wrap").append(links);
+ const links=document.createElement("div");links.className="full";links.innerHTML='<h3>Spécialités liées</h3>'+ (meds.filter(x=>isSpecialiteFiche(x)&&!x.deletedAt&&String(memo224NavigationMolecule(x)?.id)===String(m.id)).map(x=>`<p>${esc(displayMedName(x))}</p>`).join("")||'<p class="muted">Aucune spécialité liée.</p>');$("princeps-editor-wrap").append(links);
  }
 
  if(sectionHeading)sectionHeading.remove();
