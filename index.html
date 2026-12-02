@@ -6603,11 +6603,16 @@ function memoRichSerialize(root,inlineOnly=false){
    if(table)blocks.push(memoInlineToken(memoInlineRead(table)));
   }else if(tag==='ul'||tag==='ol'){
    const listVisit=(list,depth)=>{
-    [...list.children].filter(el=>el.tagName==='LI').forEach((li,i)=>{
+    let i=0;
+    for(const li of list.children){
+     // Chromium peut créer une sous-liste directement sous UL/OL lors de Tab.
+     if(['UL','OL'].includes(li.tagName)){listVisit(li,depth+1);continue;}
+     if(li.tagName!=='LI')continue;
+     i++;
      const children=[...li.childNodes];
-     blocks.push('  '.repeat(depth)+(list.tagName==='UL'?'- ':(i+1)+'. ')+children.filter(n=>!['UL','OL'].includes(n.tagName)).map(inline).join(''));
+     blocks.push('  '.repeat(depth)+(list.tagName==='UL'?'- ':i+'. ')+children.filter(n=>!['UL','OL'].includes(n.tagName)).map(inline).join(''));
      children.filter(n=>['UL','OL'].includes(n.tagName)).forEach(n=>listVisit(n,depth+1));
-    });
+    }
    };listVisit(node,0);
   }else if(['div','p','h1','h2','h3','blockquote'].includes(tag)){
    if(node.querySelector('.memo-inline-table-wrap')){
@@ -8671,7 +8676,10 @@ function captureEditorFields(m){
   for(const key of ["pregnancy","breastfeeding"]){
    data[key]={};
    for(const field of ["status","note","source","checked"]){
-    data[key][field]=$("memo-repro-editor").querySelector(`[data-repro="${key}"][data-repro-field="${field}"]`)?.value||"";
+    const input=$("memo-repro-editor").querySelector(`[data-repro="${key}"][data-repro-field="${field}"]`);
+    const area=field==='note'?input?.closest('.memo-repro-rich')?.querySelector('.memo-rich-editor[data-memo-rich-wired="1"]'):null;
+    if(area)input.value=memoRichSerialize(area);
+    data[key][field]=input?.value||"";
    }
   }
   if(!m.sections?.length)m.sections=[{id:"notes",title:"Notes",type:"text",content:"",enabled:false}];
