@@ -2645,7 +2645,7 @@ header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:no
   </div>
   <div id="memoExcPageContent" aria-live="polite"><p class="memo-equiv-empty">Sélectionne une présentation pour comparer les formules référencées.</p></div>
  </div>
- </section><section id="exploreView" class="hidden"><div class="explore-heading"><h2>Explorer les fiches</h2><p>Parcourez les fiches communes et leurs spécialités associées.</p></div><div class="explore-search"><label for="exploreSearch">Rechercher dans les fiches</label><div class="explore-search-row"><input id="exploreSearch" type="search" autocomplete="off" placeholder="Ex. : amoxicilline, oubli de prise, CIP, conservation…"><button id="clearExploreSearch" type="button">Effacer</button></div><p id="exploreSearchCount" class="muted" aria-live="polite"></p></div><div class="explore-controls"><label>Classe thérapeutique<select id="exploreClass"></select></label><label>Indication thérapeutique<select id="exploreIndication"></select></label><label>Forme pharmaceutique<select id="exploreForm"></select></label><label>Badge pharmaceutique<select id="exploreBadge"><option value="">Tous les badges</option><option value="mte">⚠ MTE</option><option value="photo">☀ Photosensibilisant</option><option value="exception">EXC · Médicament d’exception</option><option value="stup">STUP · Stupéfiant</option><option value="cold">❄ Conservation au froid</option><option value="after">◷ Conservation après ouverture</option><option value="listI">Liste I</option><option value="listII">Liste II</option></select></label><button id="resetExplore" type="button">Effacer les filtres</button></div> <div id="memoThemeIntro" class="memo-theme-intro hidden" aria-live="polite"></div><div class="memo-explorer-split"><aside class="memo-explorer-sidebar" aria-label="Arborescence des fiches"><h3>Arborescence</h3><div id="exploreSidebarTree"></div></aside><div class="memo-explorer-results"><h3>Résultats de recherche</h3><div id="exploreCards" class="explore-cards"></div></div></div></section><section id="sourcesView" class="hidden"><div class="memo-docs-page memo-sources-page"><div class="explore-heading"><h2>Sources</h2><p>Références utilisées pour construire et vérifier les fiches de Mémopharm.</p></div><div class="memo-docs-tools"><input id="memoSourcesSearch" type="search" placeholder="Rechercher une source, un organisme…" aria-label="Rechercher une source"><div id="sourcesAdmin" class="hidden"></div></div><div id="sourcesList" class="memo-docs-list sources-list"></div></div></section><div class="memo-v43-footer"><strong>📖 Une ressource pratique pour les professionnels de santé</strong><p>Mémopharm est une base documentaire indépendante conçue pour faciliter l’accès aux informations essentielles sur les médicaments et accompagner la pratique quotidienne des professionnels de santé.</p><p>Les fiches sont enrichies progressivement à partir de sources de référence. Les dates de mise à jour et de vérification permettent d’en apprécier l’actualité. Pour toute décision de prise en charge, les informations doivent être confrontées aux référentiels officiels en vigueur et aux données de la spécialité concernée.</p></div>
+ </section><section id="exploreView" class="hidden"><div class="explore-heading"><h2>Explorer les fiches</h2><p>Parcourez les fiches communes et leurs spécialités associées.</p></div><div id="memoPathTabs" role="tablist" aria-label="Univers de recherche"><button id="memo243-med" type="button" role="tab" aria-selected="true">Chercher un médicament</button><button id="memo243-path" type="button" role="tab" aria-selected="false">Chercher une pathologie</button></div><div class="explore-search"><label for="exploreSearch">Rechercher dans les fiches</label><div class="explore-search-row"><input id="exploreSearch" type="search" autocomplete="off" placeholder="Ex. : amoxicilline, oubli de prise, CIP, conservation…"><button id="clearExploreSearch" type="button">Effacer</button></div><p id="exploreSearchCount" class="muted" aria-live="polite"></p></div><div class="explore-controls"><label>Classe thérapeutique<select id="exploreClass"></select></label><label>Indication thérapeutique<select id="exploreIndication"></select></label><label>Forme pharmaceutique<select id="exploreForm"></select></label><label>Badge pharmaceutique<select id="exploreBadge"><option value="">Tous les badges</option><option value="mte">⚠ MTE</option><option value="photo">☀ Photosensibilisant</option><option value="exception">EXC · Médicament d’exception</option><option value="stup">STUP · Stupéfiant</option><option value="cold">❄ Conservation au froid</option><option value="after">◷ Conservation après ouverture</option><option value="listI">Liste I</option><option value="listII">Liste II</option></select></label><button id="resetExplore" type="button">Effacer les filtres</button></div> <div id="memoThemeIntro" class="memo-theme-intro hidden" aria-live="polite"></div><div class="memo-explorer-split"><aside class="memo-explorer-sidebar" aria-label="Arborescence des fiches"><h3>Arborescence</h3><div id="exploreSidebarTree"></div></aside><div class="memo-explorer-results"><h3>Résultats de recherche</h3><div id="exploreCards" class="explore-cards"></div></div></div></section><section id="sourcesView" class="hidden"><div class="memo-docs-page memo-sources-page"><div class="explore-heading"><h2>Sources</h2><p>Références utilisées pour construire et vérifier les fiches de Mémopharm.</p></div><div class="memo-docs-tools"><input id="memoSourcesSearch" type="search" placeholder="Rechercher une source, un organisme…" aria-label="Rechercher une source"><div id="sourcesAdmin" class="hidden"></div></div><div id="sourcesList" class="memo-docs-list sources-list"></div></div></section><div class="memo-v43-footer"><strong>📖 Une ressource pratique pour les professionnels de santé</strong><p>Mémopharm est une base documentaire indépendante conçue pour faciliter l’accès aux informations essentielles sur les médicaments et accompagner la pratique quotidienne des professionnels de santé.</p><p>Les fiches sont enrichies progressivement à partir de sources de référence. Les dates de mise à jour et de vérification permettent d’en apprécier l’actualité. Pour toute décision de prise en charge, les informations doivent être confrontées aux référentiels officiels en vigueur et aux données de la spécialité concernée.</p></div>
 <div id="dashMobileToolbar" role="toolbar" aria-label="Outils de modification de la liste">
 <button type="button" data-dash-mobile="outdent" aria-label="Retirer un niveau">← Retrait</button>
 <button type="button" data-dash-mobile="indent" aria-label="Ajouter un niveau">→ Tabulation</button>
@@ -4040,7 +4040,38 @@ function memoV162Highlight(root,query){
 }
 let memoV170DisclosureQuery=null;
 const memoV170DisclosureStates=new Map();
+let memo243Mode='med',memo243Category='',memo243Queries={med:'',path:''};
+function memo243Switch(mode){
+ if(mode===memo243Mode)return;
+ memo243Queries[memo243Mode]=$('exploreSearch').value;memo243Mode=mode;
+ $('exploreSearch').value=memo243Queries[mode];renderExplorer();
+}
+function memo243RenderPaths(){
+ const root=$('exploreView'),sidebar=$('exploreSidebarTree'),cards=$('exploreCards');
+ const query=norm($('exploreSearch').value.trim());
+ const rows=admin?Array.from(memo241Drafts.values()).filter(m=>m.entry_type==='pathologie'):[];
+ const matches=rows.filter(m=>norm([m.name,m.aliases,m.category].join(' ')).includes(query));
+ const cat=m=>String(m.category||'').trim()||'Sans catégorie';
+ const cats=[...new Set(matches.map(cat))].sort((a,b)=>a.localeCompare(b,'fr'));
+ if(!cats.includes(memo243Category))memo243Category='';
+ root.classList.toggle('memo-explore-idle',!query);root.classList.toggle('memo-explore-query',!!query);
+ $('memoThemeIntro').classList.add('hidden');
+ $('exploreSearchCount').textContent=`${matches.length} fiche${matches.length===1?'':'s'} · brouillons de session`;
+ sidebar.replaceChildren();cards.replaceChildren();
+ const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
+ if(admin){sidebar.append(button('+ Nouvelle fiche pathologie',()=>{saveLocalDraft();const id=crypto.randomUUID();const m=memo241Draft({id,name:'Nouvelle fiche',status:'À vérifier',updated:'',source:'',form:'',parent_dci:''});memo241Drafts.set(id,m);renderEditor(id);scrollToNewEditor();}));}
+ const all=button('Toutes les catégories',()=>{memo243Category='';renderExplorer();});all.setAttribute('aria-pressed',String(!memo243Category));sidebar.append(all);
+ cats.forEach(c=>{const b=button(c,()=>{memo243Category=c;renderExplorer();});b.setAttribute('aria-pressed',String(c===memo243Category));sidebar.append(b);});
+ const visible=matches.filter(m=>!memo243Category||cat(m)===memo243Category).sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr'));
+ if(!visible.length){const empty=document.createElement('div');empty.className='memo-explorer-empty-results';empty.textContent=admin?'Aucun brouillon correspondant. Créez une fiche pathologie pour tester la recherche.':'Les fiches pathologies ne sont pas encore publiées.';cards.append(empty);return;}
+ visible.forEach(m=>{const row=document.createElement('div');row.className='memo243-result';const name=button(m.name||'Nouvelle fiche',()=>{saveLocalDraft();renderEditor(m.id);memo242Preview(m);});row.append(name);const meta=document.createElement('div');meta.className='muted';meta.textContent=[cat(m),m.aliases,'Brouillon non publié'].filter(Boolean).join(' · ');row.append(meta);row.append(button('Modifier',()=>{saveLocalDraft();renderEditor(m.id);}));cards.append(row);});
+}
 function renderExplorer(){
+ const path=memo243Mode==='path';
+ $('exploreView').classList.toggle('memo243-path',path);
+ $('memo243-med').setAttribute('aria-selected',String(!path));$('memo243-path').setAttribute('aria-selected',String(path));
+ $('exploreSearch').placeholder=path?'Ex. : ampoule, phlyctène, dermatologie…':'Ex. : amoxicilline, oubli de prise, CIP, conservation…';
+ if(path){memo243RenderPaths();return;}
  const model=explorerBuildViewModel();
  const {entries,filtered,query,searchMatches,classSel,indSel,formSel}=model;
  const sidebar=$("exploreSidebarTree"),cards=$("exploreCards");
@@ -9373,6 +9404,7 @@ document.querySelectorAll('[data-example-search]').forEach(btn=>btn.addEventList
   renderResults();
   $("search").focus();
 }));
+$("memo243-med").onclick=()=>memo243Switch("med");$("memo243-path").onclick=()=>memo243Switch("path");
 $("exploreSearch").addEventListener("input",()=>{explorerVisibleLimit=20;renderExplorer()});
 $("clearExploreSearch").onclick=()=>{$("exploreSearch").value="";explorerVisibleLimit=20;renderExplorer();$("exploreSearch").focus()};
 $("exploreBadge").onchange=$("exploreClass").onchange=$("exploreIndication").onchange=$("exploreForm").onchange=()=>{explorerVisibleLimit=20;renderExplorer()};
@@ -10188,5 +10220,8 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 #editor #memo-panel-identity [data-layout-kind="pathologie"] > .memo239-path-field :is(input,select):focus{border-color:#a15c85!important;outline:2px solid #a15c85!important;outline-offset:-1px;box-shadow:none!important;}
 #editor #memo-panel-identity [data-layout-kind="pathologie"] #f-entry-type{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'%3E%3Crect width='26' height='26' rx='8' fill='%23efd4e4'/%3E%3Cpath d='m8.75 10.875 4.25 4.25 4.25-4.25' fill='none' stroke='%2388446f' stroke-width='1.42' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;}
 </style>
-</body></html>
+<style id="memo243-explorer">
+#memoPathTabs{display:flex;gap:8px;margin:12px 0 20px}#memoPathTabs button{flex:1;padding:12px;border:1px solid #d6a9c6;border-radius:12px;background:#fff;color:#79516e;font-weight:650}#memoPathTabs button[aria-selected=true]{background:#f5e5ef;color:#91466f}
+#exploreView.memo243-path .explore-controls{display:none!important}#exploreView.memo243-path #exploreSidebarTree{display:grid;gap:6px}#exploreView.memo243-path #exploreSidebarTree button{text-align:left;color:#88466f}#exploreView.memo243-path #exploreSidebarTree button[aria-pressed=true]{background:#f5e5ef;border-color:#d6a9c6}#exploreView.memo243-path .memo243-result{border:1px solid #d6a9c6;border-radius:12px;padding:12px;margin-bottom:8px;background:#fff}#exploreView.memo243-path .memo243-result button{color:#88466f}#exploreView.memo243-path .memo243-result>button:first-child{font-weight:700;background:#f5e5ef}#exploreView.memo243-path .memo243-result .muted{margin:8px 0}
+</style></body></html>
 
