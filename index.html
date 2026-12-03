@@ -7534,13 +7534,8 @@ function memo241Draft(base){
  const titles=[['alerte-delivrance','🚨 Alertes et orientation médicale'],['coup-oeil','👀 En un coup d’œil'],['conseils-comptoir','💗 Conseils à l’officine'],['path-comprendre','Comprendre la pathologie'],['path-reconnaitre','Reconnaître la pathologie'],['path-traitement','Prise en charge thérapeutique'],['path-suivi','Prévention et suivi'],['sources','Sources et références']];
  return {...clone(base),entry_type:'pathologie',published:false,dci:'',dosage:'',presentations:[],aliases:'',category:'',sections:titles.map(([id,title])=>({id,title,type:'text',content:'',enabled:true}))};
 }
-function renderEditor(id){
- if(!requireAdmin())return;
- openedSearchFiche=true;showView("home");$("searchLayout").classList.remove("hidden");
- let m=memo241Drafts.get(id)||meds.find(x=>x.id===id);if(!m)return;
- if(isPathologyFiche(m)&&!memo241Drafts.has(id)){m=clone(m);memo241Drafts.set(id,m);}
- if(editorId!==id){memoEditorActiveTab="identity";memoEditorOpenSection=null;}
- if(editorId!==id||!editorOriginalSnapshot)editorOriginalSnapshot=clone(m);
+// V253.4 : composants de l’éditeur ; mêmes champs, ordre et événements.
+function prepareEditorFiche(m){
  if(isGroup(m)){
   const core=m.sections||[];
   const matches=GROUP_SECTIONS.every((t,i)=>core[i]?.id===t.id&&core[i]?.title===t.title&&core[i]?.type===t.type);
@@ -7552,9 +7547,9 @@ function renderEditor(id){
   m.sections=m.sections||[];
   if(!m.sections.some(isDocumentationSection))m.sections.push({id:"sources",title:"📚 Sources et mise à jour",type:"text",content:"",enabled:true});
  }
- editorId=id;editorLocation(id);
- $("detail").classList.add("hidden");$("editor").classList.remove("hidden");
- $("editor").innerHTML=`<div class="detailtop"><div><h2>${!m.published && m.name==="Nouvelle fiche"?"Nouvelle fiche":"Modifier la fiche"}</h2><div class="muted">Clique sur Enregistrer pour synchroniser les changements avec Supabase.</div></div><div class="editor-top-actions"><button type="button" id="backBtn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left preview-icon"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span>Retour à la fiche</span></button><button type="button" class="primary" id="saveMed"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save-check preview-icon"><path d="M12.5 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10.2a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4v4.35"/><path d="m16 19 2 2 4-4"/><path d="M17 15.13V14a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span>Enregistrer</span></button><button type="button" id="duplicateMed"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy preview-icon"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Dupliquer</span></button><button type="button" class="danger" id="deleteMed"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash preview-icon"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Supprimer la fiche</span></button></div></div>
+}
+function renderEditorMarkup(m){
+ return `<div class="detailtop"><div><h2>${!m.published && m.name==="Nouvelle fiche"?"Nouvelle fiche":"Modifier la fiche"}</h2><div class="muted">Clique sur Enregistrer pour synchroniser les changements avec Supabase.</div></div><div class="editor-top-actions"><button type="button" id="backBtn"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left preview-icon"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg><span>Retour à la fiche</span></button><button type="button" class="primary" id="saveMed"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save-check preview-icon"><path d="M12.5 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10.2a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4v4.35"/><path d="m16 19 2 2 4-4"/><path d="M17 15.13V14a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span>Enregistrer</span></button><button type="button" id="duplicateMed"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy preview-icon"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Dupliquer</span></button><button type="button" class="danger" id="deleteMed"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trash preview-icon"><path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span>Supprimer la fiche</span></button></div></div>
  <div class="admin-grid" style="margin-top:18px">
   <div class="full"><label for="f-entry-type">Type de fiche</label><select id="f-entry-type"><option value="groupe" ${isGroup(m)?"selected":""}>Fiche groupe</option><option value="molecule" ${isMolecule(m)?"selected":""}>Fiche molécule / association</option><option value="specialite" ${isSpecialiteFiche(m)?"selected":""}>Fiche spécialité</option>${(isPathologyFiche(m)||(!m.published&&editorOriginalSnapshot?.name==="Nouvelle fiche"))?`<option value="pathologie" ${isPathologyFiche(m)?"selected":""}>Fiche pathologie</option>`:''}</select></div>
 
@@ -7585,6 +7580,8 @@ function renderEditor(id){
  
  <div id="sectionEditors">${memoEditorVisibleSections(m)}</div><div class="section-bottom-actions"><button type="button" id="addTextSection">+ Rubrique</button><button type="button" id="editorBackToTop">↑ Retour en haut</button></div>
  <div class="admin-grid admin-meta" style="margin-top:24px"><div><label>Statut de vérification</label><select id="f-status">${["à vérifier","en cours de vérification","vérifiée"].map(v=>`<option ${String(m.status||"à vérifier").toLocaleLowerCase("fr")===v?"selected":""}>${v}</option>`).join("")}</select></div><div><label>Publication</label><select id="f-published"><option value="false" ${!m.published?"selected":""}>Brouillon — privé</option><option value="true" ${m.published?"selected":""}>Publié — visible publiquement</option></select></div><div class="full"><label for="f-updated">Date de mise à jour</label><input id="f-updated" type="date" value="${esc(m.updated)}"></div></div>`;
+}
+function mountEditorPanels(m){
 // V8 : réorganiser les contrôles existants dans quatre panneaux, sans les recréer.
  // Les mêmes identifiants, écouteurs et champs restent utilisés par la sauvegarde.
  const editorRoot=$("editor");
@@ -7703,6 +7700,9 @@ function renderEditor(id){
  };
  nav.querySelectorAll("[data-memo-tab]").forEach(btn=>btn.onclick=()=>showMemoTab(btn.dataset.memoTab));
  showMemoTab(memoEditorActiveTab);
+ return {editorRoot,identityGrid,presentationWrap,nav,typeField,parentField,showMemoTab};
+}
+function wireEditorSectionAccordions(m,editorRoot){
  // Replier les rubriques sans retirer les champs du DOM : les brouillons restent intacts.
  const sectionCards=[...editorRoot.querySelectorAll(".section-editor")];
  sectionCards.forEach((card,i)=>{
@@ -7722,6 +7722,20 @@ function renderEditor(id){
   };
   card.querySelector('[data-field="title"]')?.addEventListener("input",e=>{toggle.textContent=isPathologyFiche(m)?memo246Title({...m.sections[Number(card.dataset.section)],title:e.target.value}):e.target.value||"Rubrique "+(i+1)});
  });
+}
+function renderEditor(id){
+ if(!requireAdmin())return;
+ openedSearchFiche=true;showView("home");$("searchLayout").classList.remove("hidden");
+ let m=memo241Drafts.get(id)||meds.find(x=>x.id===id);if(!m)return;
+ if(isPathologyFiche(m)&&!memo241Drafts.has(id)){m=clone(m);memo241Drafts.set(id,m);}
+ if(editorId!==id){memoEditorActiveTab="identity";memoEditorOpenSection=null;}
+ if(editorId!==id||!editorOriginalSnapshot)editorOriginalSnapshot=clone(m);
+ prepareEditorFiche(m);
+ editorId=id;editorLocation(id);
+ $("detail").classList.add("hidden");$("editor").classList.remove("hidden");
+ $("editor").innerHTML=renderEditorMarkup(m);
+ const {editorRoot,identityGrid,presentationWrap,nav,typeField,parentField,showMemoTab}=mountEditorPanels(m);
+ wireEditorSectionAccordions(m,editorRoot);
  const toggleType = () => {
   const isGroupType = $("f-entry-type").value === "groupe";
   const isMoleculeType = $("f-entry-type").value === "molecule";
