@@ -2524,7 +2524,7 @@ header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:no
 #editor .editor-top-actions button:focus-visible,#editor #memo-editor-save-bottom:focus-visible{outline:2px solid #64947b;outline-offset:2px}
 #editor .editor-top-actions{gap:var(--m-space-8, 8px);flex-wrap:wrap}
 </style><style> #editor .memo251-box{background:#f1f6f2;border:1px solid #cbded0;border-radius:var(--m-radius-12, 12px);padding:14px;min-width:0} #editor .memo251-box h3{margin:0 0 12px;color:#315c46;font-size:16px} #editor .memo251-box label{color:#315c46} #editor .memo251-box>div+div{margin-top:12px} #editor .memo251-checks{font-size:13px;line-height:1.6} #editor .memo251-ok{color:#28644d} #editor .memo251-pending{color:#786b59} #editor .memo251-checks p{margin:8px 0 0} #editor .admin-meta:has(.memo251-box){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--m-space-12, 12px);margin-top:12px!important} </style>
-<style id="memo252">.memo252-result-icon{display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:16px;height:16px;background:none!important}.memo252-result-icon svg{width:16px;height:16px;stroke:currentColor}</style></head>
+<style id="memo252">.memo252-result-icon{display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:16px;height:16px;background:none!important}.memo252-result-icon svg{width:16px;height:16px;stroke:currentColor}</style><style id="memo254-style">#memo254Panel[hidden]{display:none!important}#memo254Panel{margin:8px 0;color:#315c46}#memo254Panel .memo254-body{padding:12px;border:1px solid #cdded2;border-radius:10px;background:#f0f5f1;margin-top:8px}#memo254Panel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font-size:12px}#memo254Panel textarea{display:block;width:100%;box-sizing:border-box}#memo254Panel .memo254-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}</style></head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -2559,7 +2559,7 @@ header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:no
  </section><div class="home-hero"><h2>Que recherchez-vous ?</h2><p>Un médicament, une DCI, une rubrique ou un conseil…</p></div><div id="homeSearchSlot"></div><section class="searchcard" id="mainSearchCard">
     <label class="label" for="search">Rechercher un médicament, une DCI, une spécialité, un laboratoire, un dosage, un CIP ou une rubrique</label>
     <div class="searchrow"><input id="search" type="search" placeholder="Ex. : amoxicilline modalités de prise, oubli, conservation…" autocomplete="off"><button id="clearSearch">Effacer</button></div>
-    <div id="searchSuggestions" class="search-suggestions hidden" role="listbox" aria-label="Suggestions de recherche"><div class="results" id="results"></div><div class="suggestion-count" id="count"></div></div>
+    <div id="memo254Panel" hidden></div><div id="searchSuggestions" class="search-suggestions hidden" role="listbox" aria-label="Suggestions de recherche"><div class="results" id="results"></div><div class="suggestion-count" id="count"></div></div>
     <div class="filters" id="filters"></div>
   </section>
   <div class="home-extras" id="homeExtras">
@@ -4801,6 +4801,7 @@ function previewSearchResult(item){
  const childSections=selectedChild?(selectedChild.sections||[]).filter(x=>x.enabled!==false&&!isDocumentationSection(x)).map(x=>resolveSharedSection(selectedChild,x)).filter(x=>String(x.content||'').trim()):[];
  const childMatch=rubricTokens.length?childSections.find(x=>rubricTokens.every(t=>{const label=norm(x.id+' '+x.title);return label.includes(t)||Object.entries(sectionAliases).some(([key,arr])=>arr.includes(t)&&label.includes(key))})):null;
  const targeted=!!rubricTokens.length;
+ if(memo254Allowed()&&memo254Enabled&&memo254Current){memo254Current.preview={name:displayMedName(m),queryTokens,identityTokens:names,specificTokens,rubricTokens,dosageTokens,matchingSection:matchingSection?.id||null,targetSection:targetSection?.id||null,selectedChild:selectedChild?{name:selectedChild.name,dosage:selectedChild.dosage,form:selectedChild.form}:null,childMatch:childMatch?.id||null,targeted};const trace=$('memo254Trace');if(trace)trace.textContent=JSON.stringify(memo254Current,null,2);}
  const safeSection=x=>renderSection(x).replace(/\sid="section-[^"]*"/g,'').replace(/(<section\b[^>]*>)\s*<h3>[^<]*<\/h3>/i,'$1');
  const rubric=(x,owner,child=null)=>`<details class="memo-v74-rubric memo-v111-targeted" open data-v109-rubric="${esc(x.id)}" data-v109-owner="${esc(owner.id)}" ${child?`data-v109-child="${esc(child.id)}"`:""}><summary title="Replier ou déplier la rubrique"><span class="memo-v74-chevron" aria-hidden="true"></span>${esc(x.title||"Information")}</summary><div class="memo-v74-rubric-content" title="Ouvrir cette rubrique dans la fiche complète">${safeSection(x)}</div></details>`;
  const sectionList=(items,owner,child=null)=>items.map(x=>rubric(x,owner,child)).join('');
@@ -4962,9 +4963,36 @@ function memoSearchResultVariant(m,query){
  return candidates[0]?.child||null;
 }
 function memo252ResultIcon(kind){const icons={"group": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-folder-open preview-icon\"><path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/></svg>", "pill": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-pill preview-icon\"><path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z\"/><path d=\"m8.5 8.5 7 7\"/></svg>", "pathologie": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-stethoscope preview-icon\"><path d=\"M11 2v2\"/><path d=\"M5 2v2\"/><path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"/><path d=\"M8 15a6 6 0 0 0 12 0v-3\"/><circle cx=\"20\" cy=\"10\" r=\"2\"/></svg>"};return icons[kind]||icons.pill;}
+// V254.0 — Diagnostic local, sans modification du classement.
+let memo254Enabled=false, memo254Reports=[], memo254Current=null;
+function memo254Allowed(){return !!(admin&&currentUser);}
+function memo254Reset(){memo254Enabled=false;memo254Reports=[];memo254Current=null;}
+function memo254Snapshot(query,found){
+ return {query,normalized:memo252Norm(query),tokens:searchQueryTokens(query),results:found.map((item,index)=>{
+ const m=item.med,variant=item.presentation===null?memoSearchResultVariant(m,query):null;
+ return {rank:index+1,name:displayMedName(m),type:m.entry_type,section:item.section?{id:item.section.id,title:item.section.title}:null,presentation:item.presentation,mergedPresentations:item.mergedPresentationIndexes||[],identityScore:memoHomeIdentityScore(m,memo252Norm(query)),redirectVariant:variant?{name:variant.name,dosage:variant.dosage,form:variant.form}:null};
+ })};
+}
+function memo254Render(query,found){
+ const panel=$('memo254Panel');if(!panel)return;
+ panel.hidden=!memo254Allowed();if(panel.hidden){memo254Reset();panel.replaceChildren();return;}
+ panel.innerHTML='<button type="button" id="memo254Toggle" aria-expanded="'+memo254Enabled+'">Diagnostic de recherche</button>';
+ $('memo254Toggle').onclick=()=>{memo254Enabled=!memo254Enabled;memo254Render(query,found);};
+ if(!memo254Enabled)return;
+ memo254Current=memo254Snapshot(query,found);
+ const body=document.createElement('div');body.className='memo254-body';
+ body.innerHTML='<p>Observation du moteur actuel — aucun changement de classement. Les scores affichés concernent uniquement l’identité.</p><pre id="memo254Trace"></pre><label for="memo254Expected">Résultat attendu / anomalie constatée</label><textarea id="memo254Expected" rows="3" placeholder="Ex. : afficher la rubrique demandée"></textarea><div class="memo254-actions"><button type="button" id="memo254Save">Signaler</button><button type="button" id="memo254Export">Exporter les signalements</button><button type="button" id="memo254Clear">Vider les signalements</button></div><small id="memo254Count"></small>';
+ panel.append(body);$('memo254Trace').textContent=JSON.stringify(memo254Current,null,2);
+ const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
+ $('memo254Save').disabled=!query;
+ $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'254.0',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
+}
 function renderResults(){
  const query=$('search').value.trim();
  const found=query?getSearchMatches():[];
+ memo254Render(query,found);
 
  const dropdown=$('searchSuggestions');
  dropdown.classList.toggle('hidden',!query);
