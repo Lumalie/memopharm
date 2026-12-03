@@ -2760,7 +2760,7 @@ const draftKey=()=>currentUser?.id?"memofficine-editor-v3:"+currentUser.id:null;
 let editorId=null,editorOriginalSnapshot=null;
 function saveLocalDraft(){
  if(!admin||!editorId||$("editor").classList.contains("hidden"))return;
- if($("f-entry-type")?.value==="pathologie"){const draft=memo241Drafts.get(editorId);if(draft)captureEditorFields(draft);return;}
+ if($("f-entry-type")?.value==="pathologie"){const draft=memo241Drafts.get(editorId)||meds.find(x=>x.id===editorId);if(draft){captureEditorFields(draft);memo241Drafts.set(editorId,draft);}return;}
  const m=meds.find(x=>x.id===editorId);if(!m)return;
  captureEditorFields(m);
   // Sauvegarder aussi les changements encore non validés des sous-onglets.
@@ -2933,6 +2933,7 @@ async function syncMedication(m){
  }
  const {data,error}=await supabaseClient.from("medications").upsert(payload).select().single();
  if(error){console.error(error);toast("Enregistrement refusé par Supabase : vérifie les permissions et la structure SQL");throw error}
+ if(m.entry_type==='pathologie'&&data.entry_type!=='pathologie')throw new Error('Type pathologie non confirmé par Supabase.');
  if(m.entry_type==='variant'&&data.entry_type!=='variant'){
   throw new Error('Supabase a renvoyé le type '+data.entry_type+' au lieu de variant. Vérifier un éventuel trigger SQL sur medications.');
  }
@@ -3311,7 +3312,7 @@ function publicMeds(){
  // on exclut les anciens dosages autonomes, mais pas les variantes rattachées.
  const publishedMoleculeIds=new Set(meds.filter(m=>isMolecule(m)&&m.published).map(m=>String(m.id)));
  return meds.filter(m=>{
-  if(isSourcesRecord(m)||m.deletedAt)return false;
+  if(isSourcesRecord(m)||m.deletedAt||m.entry_type==='pathologie')return false;
   const dosageRecord=isDosageRecord(m);
   const parentId=dosageRecord?String(moleculeParentId(m)):'';
   if(dosageRecord&&!parentId)return false;
@@ -4049,14 +4050,14 @@ function memo243Switch(mode){
 function memo243RenderPaths(){
  const root=$('exploreView'),sidebar=$('exploreSidebarTree'),cards=$('exploreCards');
  const query=norm($('exploreSearch').value.trim());
- const rows=admin?Array.from(memo241Drafts.values()).filter(m=>m.entry_type==='pathologie'):[];
+ const rows=[...new Map([...meds.filter(m=>m.entry_type==='pathologie'&&!m.deletedAt&&(admin||m.published)),...(admin?[...memo241Drafts.values()]:[])].map(m=>[m.id,m])).values()];
  const matches=rows.filter(m=>norm([m.name,m.aliases,m.category].join(' ')).includes(query));
  const cat=m=>String(m.category||'').trim()||'Sans catégorie';
  const cats=[...new Set(matches.map(cat))].sort((a,b)=>a.localeCompare(b,'fr'));
  if(!cats.includes(memo243Category))memo243Category='';
  root.classList.toggle('memo-explore-idle',!query);root.classList.toggle('memo-explore-query',!!query);
  $('memoThemeIntro').classList.add('hidden');
- $('exploreSearchCount').textContent=`${matches.length} fiche${matches.length===1?'':'s'} · brouillons de session`;
+ $('exploreSearchCount').textContent=`${matches.length} fiche${matches.length===1?'':'s'}`;
  sidebar.replaceChildren();cards.replaceChildren();
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
  if(admin){sidebar.append(button('+ Nouvelle fiche pathologie',()=>{saveLocalDraft();const id=crypto.randomUUID();const m=memo241Draft({id,name:'Nouvelle fiche',status:'À vérifier',updated:'',source:'',form:'',parent_dci:''});memo241Drafts.set(id,m);renderEditor(id);scrollToNewEditor();}));}
@@ -4064,7 +4065,7 @@ function memo243RenderPaths(){
  cats.forEach(c=>{const b=button(c,()=>{memo243Category=c;renderExplorer();});b.setAttribute('aria-pressed',String(c===memo243Category));sidebar.append(b);});
  const visible=matches.filter(m=>!memo243Category||cat(m)===memo243Category).sort((a,b)=>String(a.name).localeCompare(String(b.name),'fr'));
  if(!visible.length){const empty=document.createElement('div');empty.className='memo-explorer-empty-results';empty.textContent=admin?'Aucun brouillon correspondant. Créez une fiche pathologie pour tester la recherche.':'Les fiches pathologies ne sont pas encore publiées.';cards.append(empty);return;}
- visible.forEach(m=>{const row=document.createElement('div');row.className='memo243-result';const name=button(m.name||'Nouvelle fiche',()=>{saveLocalDraft();renderEditor(m.id);memo242Preview(m);});row.append(name);const meta=document.createElement('div');meta.className='muted';meta.textContent=[cat(m),m.aliases,'Brouillon non publié'].filter(Boolean).join(' · ');row.append(meta);row.append(button('Modifier',()=>{saveLocalDraft();renderEditor(m.id);}));cards.append(row);});
+ visible.forEach(m=>{const row=document.createElement('div');row.className='memo243-result';const name=button(m.name||'Nouvelle fiche',()=>{saveLocalDraft();if(memo241Drafts.has(m.id)){renderEditor(m.id);memo242Preview(m);}else openMedication(m.id);});row.append(name);const meta=document.createElement('div');meta.className='muted';meta.textContent=[cat(m),m.aliases,m.published?'Publié':'Brouillon non publié'].filter(Boolean).join(' · ');row.append(meta);if(admin)row.append(button('Modifier',()=>{saveLocalDraft();renderEditor(m.id);}));cards.append(row);});
 }
 function renderExplorer(){
  const path=memo243Mode==='path';
@@ -5330,7 +5331,7 @@ function memoV190TitleLinks(m){
 }
 
 // V242 : aperçu local, sans modifier la fiche source ni le cloud.
-function memo242Preview(m){
+function memo242Preview(m,saved=false){
  const root=$('detail');const editor=$('editor');
  const sections=(m.sections||[]).filter(s=>s.enabled!==false&&(String(s.content||'').trim()||s.imageData||s.imageUrl));
  const alert=sections.find(s=>s.id==='alerte-delivrance');
@@ -5338,14 +5339,14 @@ function memo242Preview(m){
  const advice=sections.find(s=>s.id==='conseils-comptoir');
  const docs=sections.filter(isDocumentationSection);
  const regular=sections.filter(s=>s!==alert&&s!==glance&&s!==advice&&!isDocumentationSection(s));
- root.innerHTML=`<div class="detailtop"><div><div class="group-kicker" style="color:#88466f">Fiche pathologie</div><div class="memo-v190-title-row"><h2 style="color:#88466f">${esc(m.name||'Nouvelle pathologie')}</h2></div><div>${m.category?`<span class="tag" style="background:#f5e5ef;color:#88466f;border-color:#d6a9c6">${esc(m.category)}</span>`:''}</div>${m.aliases?`<div class="muted">Synonymes : ${esc(m.aliases)}</div>`:''}</div><div class="editor-top-actions"><button type="button" id="memo242-return">Retour à l’éditeur</button></div></div><p class="muted">Prévisualisation locale · Brouillon non publié</p>
+ root.innerHTML=`<div class="detailtop"><div><div class="group-kicker" style="color:#88466f">Fiche pathologie</div><div class="memo-v190-title-row"><h2 style="color:#88466f">${esc(m.name||'Nouvelle pathologie')}</h2></div><div>${m.category?`<span class="tag" style="background:#f5e5ef;color:#88466f;border-color:#d6a9c6">${esc(m.category)}</span>`:''}</div>${m.aliases?`<div class="muted">Synonymes : ${esc(m.aliases)}</div>`:''}</div><div class="editor-top-actions">${(!saved||admin)?`<button type="button" id="memo242-return">${saved?"Modifier la fiche":"Retour à l’éditeur"}</button>`:""}</div></div><p class="muted">${saved?(m.published?"Fiche publiée":"Brouillon privé"):"Prévisualisation locale"}</p>
  ${alert?`<div class="priority-card priority-alert">${renderPrioritySection(alert)}</div>`:''}
  ${glance?`<div class="group-glance">${renderPrioritySection(glance)}</div>`:''}
  ${advice?`<div class="priority-card priority-advice">${renderPrioritySection(advice)}</div>`:''}
  <div class="molecule-general-inner memo-v85-specialty-rubrics memo-v196-direct">${regular.map(s=>`<details class="memo-v74-rubric" open><summary>${esc(s.title||'Information')}<span class="memo-v74-chevron" aria-hidden="true"></span></summary><div class="memo-v74-rubric-content">${renderSection(s)}</div></details>`).join('')}</div>
  ${docs.map(s=>`<details class="memo-combined-sources"><summary>${esc(s.title)}</summary><div class="memo-sources-inner">${renderSection(s)}</div></details>`).join('')}`;
  editor.classList.add('hidden');root.classList.remove('hidden');
- $('memo242-return').onclick=()=>{root.classList.add('hidden');editor.classList.remove('hidden');};
+ if($('memo242-return'))$('memo242-return').onclick=()=>{if(saved){renderEditor(m.id);return;}root.classList.add('hidden');editor.classList.remove('hidden');};
 }
 function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDosageId=null){
  // Capture uniquement la variante de la fiche actuellement visible.
@@ -5356,6 +5357,7 @@ function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDo
  const m=meds.find(x=>x.id===selectedId);
  $("detail").classList.remove("hidden");$("editor").classList.add("hidden");
  if(!m){$("detail").innerHTML='<div class="empty">Aucune fiche ne correspond à cette recherche.</div>';return}
+ if(m.entry_type==='pathologie'){if(!admin&&!m.published){$("detail").textContent="Fiche non disponible.";return;}memo242Preview(m,true);return;}
  $("detail").dataset.memoRenderedMoleculeId=String(m.id);
  memoSetupDetailCips();
  
@@ -7471,7 +7473,8 @@ function memo241Draft(base){
 function renderEditor(id){
  if(!requireAdmin())return;
  openedSearchFiche=true;showView("home");$("searchLayout").classList.remove("hidden");
- const m=memo241Drafts.get(id)||meds.find(x=>x.id===id);if(!m)return;
+ let m=memo241Drafts.get(id)||meds.find(x=>x.id===id);if(!m)return;
+ if(m.entry_type==='pathologie'&&!memo241Drafts.has(id)){m=clone(m);memo241Drafts.set(id,m);}
  if(editorId!==id){memoEditorActiveTab="identity";memoEditorOpenSection=null;}
  if(editorId!==id||!editorOriginalSnapshot)editorOriginalSnapshot=clone(m);
  if(isGroup(m)){
@@ -7695,6 +7698,7 @@ function renderEditor(id){
    memoEditorActiveTab='identity';memoEditorOpenSection=null;renderEditor(id);return;
   }
   if(m.entry_type==='pathologie'&&chosen!=='pathologie'){
+   if(meds.some(x=>x.id===id&&x.entry_type==='pathologie')){$('f-entry-type').value='pathologie';return;}
    if(!confirm('Quitter le brouillon pathologie ? Son contenu temporaire sera perdu.')){$('f-entry-type').value='pathologie';return;}
    memo241Drafts.delete(id);memoEditorActiveTab='identity';renderEditor(id);return;
   }
@@ -8238,9 +8242,9 @@ function renderEditor(id){
   pathIdentity.hidden=kind!=='pathologie';
   const pathMode=kind==='pathologie';
   for(const el of layoutOrder)el.classList.toggle('memo239-path-hidden',pathMode&&![typeField,layoutFields.name,pathIdentity].includes(el));
-  for(const key of ['general','tracking']){const btn=nav.querySelector(`[data-memo-tab="${key}"]`);if(btn)btn.disabled=pathMode&&key==='tracking';}
-  for(const id of ['saveMed','memo-editor-save-bottom','duplicateMed'])if($(id))$(id).disabled=pathMode;
-  if(pathMode){if(!['identity','general'].includes(memoEditorActiveTab))showMemoTab('identity');const variantTab=nav.querySelector('[data-memo-tab="variants"]');variantTab.hidden=true;variantTab.style.display='none';typeField.classList.add('memo239-path-field');layoutFields.name.classList.add('memo239-path-field');$('f-name-label').textContent='Nom de la pathologie';$('f-name').placeholder='Ex. : Ampoules';identityGrid.append(typeField,layoutFields.name,pathIdentity);return;}
+  for(const key of ['general','tracking']){const btn=nav.querySelector(`[data-memo-tab="${key}"]`);if(btn)btn.disabled=false;}
+  for(const id of ['duplicateMed'])if($(id))$(id).disabled=pathMode;
+  if(pathMode){if(!['identity','general','tracking'].includes(memoEditorActiveTab))showMemoTab('identity');const variantTab=nav.querySelector('[data-memo-tab="variants"]');variantTab.hidden=true;variantTab.style.display='none';typeField.classList.add('memo239-path-field');layoutFields.name.classList.add('memo239-path-field');$('f-name-label').textContent='Nom de la pathologie';$('f-name').placeholder='Ex. : Ampoules';identityGrid.append(typeField,layoutFields.name,pathIdentity);return;}
   typeField.classList.remove('memo239-path-field');layoutFields.name.classList.remove('memo239-path-field');$('f-name').placeholder='Ex. : Tardyferon';
   layoutOrder.forEach(el=>{el.classList.remove('memo203-identity','memo203-classification','memo203-safety','memo203-reg','memo203-half','memo210-commercial');identityGrid.append(el)});
   const classification=['Classification et rattachements','#32694f','#cbded0','classification',['parent','classes','indications',...(active?['princeps']:kind==='specialite'?['treeMode']:[])]];
@@ -8400,7 +8404,7 @@ function renderEditor(id){
    const index=meds.findIndex(x=>x.id===id);
    if(index>=0)meds[index]=clone(editorOriginalSnapshot);
   }
-  editorOriginalSnapshot=null;
+  memo241Drafts.delete(id);editorOriginalSnapshot=null;
   clearLocalDraft();detailLocation(id);renderDetail();
  };
  let memoV87Selected=0,memoV87Mode="clinical";
@@ -8756,7 +8760,7 @@ function captureEditorFields(m){
  const kind=get("f-entry-type");
  if(kind==="pathologie"){
   if(m.entry_type!=='pathologie')return;
-  m.name=get('f-name')||'';m.aliases=get('memo239-aliases')||'';m.category=get('memo239-category')||'';
+  m.name=get('f-name')||'';m.aliases=get('memo239-aliases')||'';m.category=get('memo239-category')||'';m.status=get('f-status')||m.status;m.updated=get('f-updated')||'';m.published=get('f-published')==='true';
   for(const card of $('editor').querySelectorAll('.section-editor[data-section]:not([data-variant-section])')){
    const sec=m.sections[Number(card.dataset.section)];if(!sec)continue;
    const title=card.querySelector('[data-field="title"]');if(title)sec.title=title.value;
@@ -8916,7 +8920,14 @@ function prepareMoleculeVariants(m){
 let editorSaveInProgress=false;
 async function saveEditor(id){if(!requireAdmin())return;
  if(editorSaveInProgress)return;
- if($("f-entry-type")?.value==="pathologie"){toast("Prototype pathologie : enregistrement cloud indisponible.");return;}
+ if($("f-entry-type")?.value==="pathologie"){
+ const draft=memo241Drafts.get(id)||meds.find(x=>x.id===id);if(!draft)return;
+ editorSaveInProgress=true;const btn=$("saveMed");btn.disabled=true;
+ try{captureEditorFields(draft);if(!draft.name.trim()||draft.name==='Nouvelle fiche')throw new Error('Renseigne le nom de la pathologie.');
+ if(draft.published&&(draft.status!=='vérifiée'||!draft.updated||!draft.sections.some(s=>isDocumentationSection(s)&&String(s.content||'').trim())))throw new Error('Avant publication : renseigne les sources, la date et le statut vérifiée après validation professionnelle.');
+ await syncMedication(draft);memo241Drafts.delete(id);clearLocalDraft();editorOriginalSnapshot=null;detailLocation(id);renderDetail();toast('Fiche enregistrée.');
+ }catch(e){toast('Enregistrement impossible : '+(e.message||e));console.error(e);}finally{editorSaveInProgress=false;if(btn.isConnected)btn.disabled=false;}return;
+ }
  const m=meds.find(x=>x.id===id);if(!m)return;
  editorSaveInProgress=true;
  const button=$("saveMed");
