@@ -2524,7 +2524,7 @@ header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:no
 #editor .editor-top-actions button:focus-visible,#editor #memo-editor-save-bottom:focus-visible{outline:2px solid #64947b;outline-offset:2px}
 #editor .editor-top-actions{gap:var(--m-space-8, 8px);flex-wrap:wrap}
 </style><style> #editor .memo251-box{background:#f1f6f2;border:1px solid #cbded0;border-radius:var(--m-radius-12, 12px);padding:14px;min-width:0} #editor .memo251-box h3{margin:0 0 12px;color:#315c46;font-size:16px} #editor .memo251-box label{color:#315c46} #editor .memo251-box>div+div{margin-top:12px} #editor .memo251-checks{font-size:13px;line-height:1.6} #editor .memo251-ok{color:#28644d} #editor .memo251-pending{color:#786b59} #editor .memo251-checks p{margin:8px 0 0} #editor .admin-meta:has(.memo251-box){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--m-space-12, 12px);margin-top:12px!important} </style>
-<style>#memo254HomeSwitch[hidden]{display:none!important}#memo254HomeSwitch{font-size:.8rem;white-space:nowrap;margin:4px 8px}</style><style id="memo252">.memo252-result-icon{display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:16px;height:16px;background:none!important}.memo252-result-icon svg{width:16px;height:16px;stroke:currentColor}</style><style id="memo254-style">#memo254Panel[hidden]{display:none!important}#memo254Panel{margin:8px 0;color:#315c46}#memo254Panel .memo254-body{padding:12px;border:1px solid #cdded2;border-radius:10px;background:#f0f5f1;margin-top:8px}#memo254Panel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font-size:12px}#memo254Panel textarea{display:block;width:100%;box-sizing:border-box}#memo254Panel .memo254-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}</style></head>
+<style>#memo254HomeSwitch[hidden],#memo254Scope[hidden]{display:none!important}#memo254Scope{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;margin:4px 8px;white-space:nowrap}#memo254HomeSwitch{font-size:.8rem;white-space:nowrap;margin:4px 8px}</style><style id="memo252">.memo252-result-icon{display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:16px;height:16px;background:none!important}.memo252-result-icon svg{width:16px;height:16px;stroke:currentColor}</style><style id="memo254-style">#memo254Panel[hidden]{display:none!important}#memo254Panel{margin:8px 0;color:#315c46}#memo254Panel .memo254-body{padding:12px;border:1px solid #cdded2;border-radius:10px;background:#f0f5f1;margin-top:8px}#memo254Panel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font-size:12px}#memo254Panel textarea{display:block;width:100%;box-sizing:border-box}#memo254Panel .memo254-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}</style></head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -2536,7 +2536,7 @@ header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:no
     <div class="brand-slogan">Les bonnes infos, au bon moment.</div>
   </div>
 </a>
-    <div id="headerSearchSlot" class="header-search-slot"></div><button type="button" id="memo254HomeSwitch" hidden onclick="memo254SwitchHome()">Accueil recherche</button>
+    <div id="headerSearchSlot" class="header-search-slot"></div><button type="button" id="memo254HomeSwitch" hidden onclick="memo254SwitchHome()">Accueil recherche</button><label id="memo254Scope" hidden title="Simuler le filtre de publication local, sans changer les droits"><input id="memo254ScopeCheck" type="checkbox" onchange="memo254SetPublishedOnly(this.checked)"> Fiches publiées uniquement</label>
     <div class="header-action-stack"><div class="header-actions"><button id="excNav" type="button" title="Comparer les excipients des spécialités de même dosage et forme">Excipients</button><button type="button" id="memoGlossNav">Glossaire</button><button type="button" id="memoDocsNav">Documents</button><button id="equivNav" type="button" title="Rechercher une correspondance entre un nom commercial et une DCI">Équivalences</button><button id="exploreNav" type="button">Explorer</button><button id="sourcesNav" type="button">Sources</button><button id="loginBtn" type="button" class="admin-lock" title="Administration (Ctrl + Alt + A)" aria-label="Connexion administrateur" aria-keyshortcuts="Control+Alt+A"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="10" width="17" height="11.5" rx="2.5"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3"/><path d="M12 15.1v2.9"/><circle cx="12" cy="14.8" r="1" fill="currentColor" stroke="none"/></svg></button><button id="logoutBtn" type="button" class="header-logout hidden">Déconnexion</button><div class="header-admin-actions hidden" id="headerAdminActions"><details class="header-json-menu" id="headerJsonMenu"><summary>Sauvegardes <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="memo-backup-chevron" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="header-json-items"><button id="exportBtn" type="button">Exporter JSON</button><button id="memoTrashNav" type="button">Corbeille</button><button id="importBtn" type="button">Importer JSON</button></div></details><input type="file" id="importFile" accept=".json,application/json" class="hidden"></div></div>
   </div>
 
@@ -2754,9 +2754,11 @@ function splitCommaList(value){return value.split(",").map(x=>x.trim()).filter(B
 
 let memoTrashEntries=[];
 let meds=[], selectedId=null, activeCategory="Toutes", admin=false, currentUser=null;
-let memo254VisitorHome=false;
+let memo254VisitorHome=false, memo254PublishedOnly=false;
+function memo254PublicFilter(){return memo254VisitorMode()&&memo254PublishedOnly;}
+function memo254SetPublishedOnly(value){if(!memo254VisitorMode())return;memo254PublishedOnly=!!value;memo254HomeButton();renderFilters();renderResults();if(currentView==="explore")renderExplorer();if(currentView==="equiv")memoSetCorrespondenceTab(memoCorrespondenceTab);if(currentView==="exc")memoRenderExcipientPage();}
 function memo254VisitorMode(){return !!(admin&&currentUser&&memo254VisitorHome);}
-function memo254HomeButton(){const b=$("memo254HomeSwitch");if(!admin||!currentUser)memo254VisitorHome=false;b.hidden=!(admin&&currentUser);b.textContent=memo254VisitorMode()?"Tableau de bord":"Accueil recherche";}
+function memo254HomeButton(){const b=$("memo254HomeSwitch");if(!admin||!currentUser){memo254VisitorHome=false;memo254PublishedOnly=false;}b.hidden=!(admin&&currentUser);b.textContent=memo254VisitorMode()?"Tableau de bord":"Accueil recherche";const scope=$("memo254Scope");scope.hidden=!memo254VisitorMode();$("memo254ScopeCheck").checked=memo254PublishedOnly;}
 function memo254SwitchHome(){if(!requireAdmin())return;if(editorId){toast("Ferme ou enregistre la fiche avant de changer d’accueil.");return;}memo254VisitorHome=!memo254VisitorHome;memo254HomeButton();navigateToView("home");}
 async function checkAdminAccess(user){
  if(!user)return false;
@@ -3350,7 +3352,7 @@ function publicMeds(){
   const dosageRecord=isDosageRecord(m);
   const parentId=dosageRecord?String(moleculeParentId(m)):'';
   if(dosageRecord&&!parentId)return false;
-  if((admin&&!memo254VisitorMode())||m.published)return true;
+  if((admin&&!memo254PublicFilter())||m.published)return true;
   return dosageRecord&&publishedMoleculeIds.has(parentId);
  });
 }
@@ -4973,7 +4975,7 @@ let memo254Enabled=false, memo254Reports=[], memo254Current=null;
 function memo254Allowed(){return !!(admin&&currentUser);}
 function memo254Reset(){memo254Enabled=false;memo254Reports=[];memo254Current=null;}
 function memo254Snapshot(query,found){
- return {query,normalized:memo252Norm(query),tokens:searchQueryTokens(query),results:found.map((item,index)=>{
+ return {query,scope:memo254PublicFilter()?"published-only":"admin-all",catalogue:{loaded:meds.filter(m=>!m.deletedAt&&!isSourcesRecord(m)).length,published:meds.filter(m=>!m.deletedAt&&!isSourcesRecord(m)&&m.published).length,visibleMedications:publicMeds().length,visiblePathologies:meds.filter(m=>isPathologyFiche(m)&&memo245Visible(m)).length},normalized:memo252Norm(query),tokens:searchQueryTokens(query),results:found.map((item,index)=>{
  const m=item.med,variant=item.presentation===null?memoSearchResultVariant(m,query):null;
  return {rank:index+1,name:displayMedName(m),type:m.entry_type,section:item.section?{id:item.section.id,title:item.section.title}:null,presentation:item.presentation,mergedPresentations:item.mergedPresentationIndexes||[],identityScore:memoHomeIdentityScore(m,memo252Norm(query)),redirectVariant:variant?{name:variant.name,dosage:variant.dosage,form:variant.form}:null};
  })};
@@ -4991,7 +4993,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'254.0.1',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'254.0.2',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
@@ -5424,7 +5426,7 @@ function memoV190TitleLinks(m){
 
 // V242 : aperçu local, sans modifier la fiche source ni le cloud.
 // V245 : relations documentaires stockées dans les rubriques JSON existantes.
-function memo245Visible(m){return !!m&&!m.deletedAt&&!isSourcesRecord(m)&&((admin&&!memo254VisitorMode())||m.published);}
+function memo245Visible(m){return !!m&&!m.deletedAt&&!isSourcesRecord(m)&&((admin&&!memo254PublicFilter())||m.published);}
 function memo245Ids(m){return [...new Set((m.sections||[]).flatMap(s=>arrayOrEmpty(s.memo245RelatedIds)).map(String))];}
 function memo245Candidates(){return meds.filter(m=>memo245Visible(m)&&!isPathologyFiche(m)&&!isVariantFiche(m)&&(isGroup(m)||isMolecule(m)||isSpecialiteFiche(m))).sort((a,b)=>a.name.localeCompare(b.name,'fr'));}
 function memo245Read(m){const box=$('memo245-relations');if(!box)return;const ids=[...box.querySelectorAll('input[data-rel-id]:checked')].map(x=>x.dataset.relId);if(!m.sections.length)return;for(const sec of m.sections)delete sec.memo245RelatedIds;m.sections[0].memo245RelatedIds=ids;}
