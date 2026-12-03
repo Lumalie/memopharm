@@ -2542,7 +2542,7 @@ header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:no
 #editor .editor-top-actions button:focus-visible,#editor #memo-editor-save-bottom:focus-visible{outline:2px solid #64947b;outline-offset:2px}
 #editor .editor-top-actions{gap:8px;flex-wrap:wrap}
 </style><style> #editor .memo251-box{background:#f1f6f2;border:1px solid #cbded0;border-radius:12px;padding:14px;min-width:0} #editor .memo251-box h3{margin:0 0 12px;color:#315c46;font-size:16px} #editor .memo251-box label{color:#315c46} #editor .memo251-box>div+div{margin-top:12px} #editor .memo251-checks{font-size:13px;line-height:1.6} #editor .memo251-ok{color:#28644d} #editor .memo251-pending{color:#786b59} #editor .memo251-checks p{margin:8px 0 0} #editor .admin-meta:has(.memo251-box){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px!important} </style>
-</head>
+<style id="memo252">.memo252-result-icon{display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:16px;height:16px;background:none!important}.memo252-result-icon svg{width:16px;height:16px;stroke:currentColor}</style></head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -4070,7 +4070,7 @@ function memo243RenderPaths(){
  const root=$('exploreView'),sidebar=$('exploreSidebarTree'),cards=$('exploreCards');
  const query=norm($('exploreSearch').value.trim());
  const rows=[...new Map([...meds.filter(m=>m.entry_type==='pathologie'&&!m.deletedAt&&(admin||m.published)),...(admin?[...memo241Drafts.values()]:[])].map(m=>[m.id,m])).values()];
- const matches=rows.filter(m=>norm([m.name,m.aliases,m.category].join(' ')).includes(query));
+ const matches=rows.filter(m=>memo252PathMatch(m,query));
  const cat=m=>String(m.category||'').trim()||'Sans catégorie';
  const cats=[...new Set(matches.map(cat))].sort((a,b)=>a.localeCompare(b,'fr'));
  if(!cats.includes(memo243Category))memo243Category='';
@@ -4504,7 +4504,7 @@ function toast(msg){$("toastRoot").innerHTML='<div class="toast">'+esc(msg)+'</d
 function categories(){return ["Toutes",...new Set(meds.filter(m=>!isSourcesRecord(m)).map(m=>m.category).filter(Boolean).sort((a,b)=>a.localeCompare(b,"fr")))]}
 function renderFilters(){ $("filters").innerHTML=categories().map(c=>`<button data-cat="${esc(c)}" class="${c===activeCategory?'active':''}">${esc(c)}</button>`).join("");$("filters").querySelectorAll("button").forEach(b=>b.onclick=()=>{activeCategory=b.dataset.cat;renderFilters();renderResults()})}
 function memoSearchTokenMatch(text,token){
- const hay=norm(text),t=norm(token);
+ const hay=memo252Norm(text),t=memo252Norm(token);
  if(hay.includes(t))return true;
  if(/^\\d+$/.test(t)&&t.length<=3){
   const escaped=t.replace(/[.*+?^${}()|[\\]\\]/g,"\\$&");
@@ -4513,14 +4513,17 @@ function memoSearchTokenMatch(text,token){
  return false;
 }
 // V159 : privilégier les identités pharmaceutiques sur les mentions dans le contenu.
+// V252 : normalisation des séparateurs sans modifier les décimales ni les unités.
+function memo252Norm(value){return norm(value??'').replace(/[‐‑‒–—−-]+/g,' ').replace(/[’‘']/g,' ').replace(/\s+/g,' ').trim();}
+function memo252PathMatch(m,q){const hay=memo252Norm([m.name,m.aliases,m.category].join(' '));return memo252Norm(q).split(' ').filter(Boolean).every(t=>hay.includes(t));}
 function memoHomeIdentityScore(m,q){
  if(!q)return 0;
  const root=isVariantFiche(m)?moleculeForDosage(m):m;
- const names=[m.name,m.dci,root?.name,root?.dci,...(root?.sections||[]).flatMap(sec=>sec.princepsNames||[]),...specialtyItems(m).map(x=>x.name),...((root&&isMolecule(root))?moleculeChildren(root).flatMap(c=>specialtyItems(c).map(x=>x.name)):[])];
- return Math.max(0,...names.filter(Boolean).map(value=>{const n=norm(value).trim();return n===q?300:n.startsWith(q)?200:n.includes(q)?100:0}));
+ const names=[m.name,m.dci,...(Array.isArray(m.aliases)?m.aliases:[m.aliases]),root?.name,root?.dci,...(Array.isArray(root?.aliases)?root.aliases:[root?.aliases]),...(root?.sections||[]).flatMap(sec=>sec.princepsNames||[]),...specialtyItems(m).map(x=>x.name),...((root&&isMolecule(root))?moleculeChildren(root).flatMap(c=>specialtyItems(c).map(x=>x.name)):[])];
+ return Math.max(0,...names.filter(Boolean).map(value=>{const n=memo252Norm(value),query=memo252Norm(q);return n===query?300:n.startsWith(query)?200:n.includes(query)?100:0}));
 }
 function getSearchMatches(queryOverride=null){
- const q=norm(queryOverride===null?$("search").value.trim():queryOverride);
+ const q=memo252Norm(queryOverride===null?$("search").value.trim():queryOverride);
  const tokens=q.split(/\s+/).filter(Boolean);
  const synonyms={oubli:["oubli","oublie","oubliee"],prise:["prise","repas","jeun","manger"],interactions:["interaction","association"],conservation:["conservation","conserver","frigo"],posologie:["posologie","poso","dose"],ecrasement:["ecraser","broyer","piler","ecrasement"]};
  const fieldMatch=(t,sec)=>norm(sec.id+" "+sec.title+" "+sec.content).includes(t)||Object.entries(synonyms).some(([key,terms])=>terms.includes(t)&&norm(sec.id+" "+sec.title).includes(key));
@@ -4615,6 +4618,7 @@ function getSearchMatches(queryOverride=null){
   const group=mergedSpecialties.get(key);
   if(item.presentation!==null&&!group.mergedPresentationIndexes.includes(item.presentation))group.mergedPresentationIndexes.push(item.presentation);
  }
+ if(tokens.length)for(const m of meds.filter(x=>x.entry_type==='pathologie'&&memo245Visible(x))){if(memo252PathMatch(m,q))mergedFound.push({med:m,section:null,presentation:null});}
  const uniqueGroups=new Set();
  return mergedFound.filter(item=>{
   if(!isGroup(item.med))return true;
@@ -4925,10 +4929,11 @@ function memoSearchResultVariant(m,query){
  }).filter(Boolean).sort((a,b)=>b.score-a.score);
  return candidates[0]?.child||null;
 }
+function memo252ResultIcon(kind){const icons={"group": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-folder-open preview-icon\"><path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\"/></svg>", "pill": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-pill preview-icon\"><path d=\"m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z\"/><path d=\"m8.5 8.5 7 7\"/></svg>", "pathologie": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-stethoscope preview-icon\"><path d=\"M11 2v2\"/><path d=\"M5 2v2\"/><path d=\"M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1\"/><path d=\"M8 15a6 6 0 0 0 12 0v-3\"/><circle cx=\"20\" cy=\"10\" r=\"2\"/></svg>"};return icons[kind]||icons.pill;}
 function renderResults(){
  const query=$('search').value.trim();
  const found=query?getSearchMatches():[];
- if(query){const tokens=norm(query).split(/\s+/).filter(Boolean);for(const m of meds.filter(x=>x.entry_type==='pathologie'&&memo245Visible(x))){if(tokens.every(t=>norm([m.name,m.aliases,m.category].join(' ')).includes(t)))found.push({med:m,section:null,presentation:null});}}
+
  const dropdown=$('searchSuggestions');
  dropdown.classList.toggle('hidden',!query);
  highlightedSearchIndex=-1;
@@ -4974,7 +4979,7 @@ function renderResults(){
   const firstHeaderSectionPreview=resultIndex===0&&sec&&!matchingVariant&&!isPresentation
    ?memoHeaderSectionExcerpt(sec):"";
   return `<div class="result result-${kind}" role="option" aria-selected="false" tabindex="-1" data-id="${esc(matchingVariant?.id||m.id)}" data-preview-id="${esc(m.id)}" data-section="${esc(matchingVariant?'':sec?.id||'')}" data-presentation="${matchingVariant||item.presentation===null?'':item.presentation}">
-   ${princepsRoute?princepsRoute:`<strong><span class="result-dot" aria-hidden="true">●</span>${esc(isPresentation?presentationTitle:name)}<span class="result-arrow" aria-hidden="true">↗</span></strong>`}
+   ${princepsRoute?princepsRoute:`<strong><span class="result-dot memo252-result-icon" aria-hidden="true">${memo252ResultIcon(kind)}</span>${esc(isPresentation?presentationTitle:name)}<span class="result-arrow" aria-hidden="true">↗</span></strong>`}
    ${isPresentation?`<div class="result-presentation-info">${badge}${cip}</div>`:mergedCip?`<div class="result-presentation-info memo-v106-merged-cip">${mergedCip}</div>`:(isDciFamilyType(m))?dciBadges:group?"":`<div class="sub">${esc(m.category||"Sans famille")}</div>`}
    ${sectionDetail}
    ${firstHeaderSectionPreview?`<div class="memo-header-first-rubric-preview">${firstHeaderSectionPreview}</div>`:""}
