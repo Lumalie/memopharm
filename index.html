@@ -3348,6 +3348,14 @@ function publicMeds(){
 function specialtyItems(m){
  return (m.presentations||[]).map((p,i)=>({p,i,name:(p.name||m.name||"").trim()})).filter(x=>x.name);
 }
+// V253.5 — Construction commune des liens de consultation, sans changer l'historique.
+function ficheNavigationUrl(id,presentationIndex=null,sectionId=null,variantId=null,baseHref=location.href){
+ const url=new URL(baseHref);url.hash="";url.searchParams.set("fiche",id);
+ if(presentationIndex!==null)url.searchParams.set("presentation",String(presentationIndex));else url.searchParams.delete("presentation");
+ if(sectionId)url.searchParams.set("rubrique",sectionId);else url.searchParams.delete("rubrique");
+ if(variantId)url.searchParams.set("dosage",variantId);else url.searchParams.delete("dosage");
+ url.searchParams.delete("edition");return url;
+}
 function openMedication(id,presentationIndex=null,sectionId=null){
  const requested=meds.find(x=>String(x.id)===String(id));
  const searchRoot=requested&&isVariantFiche(requested)?meds.find(x=>String(x.id)===String(moleculeParentId(requested))):requested;
@@ -3380,11 +3388,7 @@ function openMedication(id,presentationIndex=null,sectionId=null){
    memoJumpVariantPresentations(parentTarget.id);
   }else requestAnimationFrame(()=>requestAnimationFrame(()=>$("searchLayout").scrollIntoView({block:"start"})));
  }
- const url=new URL(location.href);url.hash="";url.searchParams.set("fiche",id);
- if(presentationIndex!==null)url.searchParams.set("presentation",String(presentationIndex));else url.searchParams.delete("presentation");
- if(sectionId)url.searchParams.set("rubrique",sectionId);else url.searchParams.delete("rubrique");
- if(variantTarget)url.searchParams.set("dosage",variantTarget.id);else url.searchParams.delete("dosage");
- url.searchParams.delete("edition");
+ const url=ficheNavigationUrl(id,presentationIndex,sectionId,variantTarget?.id||null);
  history.pushState({fiche:id},"",url);rememberNavigation();
 }
 // Ctrl+clic (ou Cmd+clic sur Mac) : ouvrir une fiche dans un nouvel onglet.
@@ -3395,11 +3399,7 @@ function openExplorerResult(event,button,presentationIndex=null,sectionId=null){
  const parentTarget=variantTarget?meds.find(x=>String(x.id)===String(moleculeParentId(variantTarget))&&memoPresentationOwner(x)):null;
  const id=parentTarget?.id||button.dataset.openMed;
  if(event.ctrlKey||event.metaKey){
-  const url=new URL(location.href);
-  url.hash="";url.searchParams.set("fiche",id);url.searchParams.delete("edition");
-  if(presentationIndex!==null)url.searchParams.set("presentation",String(presentationIndex));else url.searchParams.delete("presentation");
-  if(sectionId&&!variantTarget)url.searchParams.set("rubrique",sectionId);else url.searchParams.delete("rubrique");
-  if(variantTarget)url.searchParams.set("dosage",variantTarget.id);else url.searchParams.delete("dosage");
+  const url=ficheNavigationUrl(id,presentationIndex,variantTarget?null:sectionId,variantTarget?.id||null);
   window.open(url.href,"_blank","noopener");
   return;
  }
@@ -4521,23 +4521,31 @@ function memoSearchTokenMatch(text,token){
 // V159 : privilégier les identités pharmaceutiques sur les mentions dans le contenu.
 // V252 : normalisation des séparateurs sans modifier les décimales ni les unités.
 function memo252Norm(value){return norm(value??'').replace(/[‐‑‒–—−-]+/g,' ').replace(/[’‘']/g,' ').replace(/\s+/g,' ').trim();}
-function memo252PathMatch(m,q){const hay=memo252Norm([m.name,m.aliases,m.category].join(' '));return memo252Norm(q).split(' ').filter(Boolean).every(t=>hay.includes(t));}
+// V253.5 — Les alias sont stockés sous forme de chaîne ou de tableau.
+// Conserver aussi la valeur complète pour les requêtes historiques avec virgules.
+function searchAliasNames(value){
+ return [...new Set(arrayOrSingleton(value).filter(x=>typeof x==='string').flatMap(x=>[x,...splitCommaList(x)]).filter(x=>x.trim()))];
+}
+function searchQueryTokens(value){return memo252Norm(value).split(' ').filter(Boolean);}
+function memo252PathMatch(m,q){const hay=memo252Norm([m.name,m.aliases,m.category].join(' '));return searchQueryTokens(q).every(t=>hay.includes(t));}
 function memoHomeIdentityScore(m,q){
  if(!q)return 0;
  const root=isVariantFiche(m)?moleculeForDosage(m):m;
- const names=[m.name,m.dci,...(arrayOrSingleton(m.aliases)),root?.name,root?.dci,...(arrayOrSingleton(root?.aliases)),...(root?.sections||[]).flatMap(sec=>sec.princepsNames||[]),...specialtyItems(m).map(x=>x.name),...((root&&isMolecule(root))?moleculeChildren(root).flatMap(c=>specialtyItems(c).map(x=>x.name)):[])];
- return Math.max(0,...names.filter(Boolean).map(value=>{const n=memo252Norm(value),query=memo252Norm(q);return n===query?300:n.startsWith(query)?200:n.includes(query)?100:0}));
+ const names=[m.name,m.dci,...searchAliasNames(m.aliases),root?.name,root?.dci,...searchAliasNames(root?.aliases),...(root?.sections||[]).flatMap(sec=>sec.princepsNames||[]),...specialtyItems(m).map(x=>x.name),...((root&&isMolecule(root))?moleculeChildren(root).flatMap(c=>specialtyItems(c).map(x=>x.name)):[])];
+ const query=memo252Norm(q);
+ return Math.max(0,...names.filter(Boolean).map(value=>{const n=memo252Norm(value);return n===query?300:n.startsWith(query)?200:n.includes(query)?100:0}));
 }
 function getSearchMatches(queryOverride=null){
  const q=memo252Norm(queryOverride===null?$("search").value.trim():queryOverride);
- const tokens=q.split(/\s+/).filter(Boolean);
+ const tokens=searchQueryTokens(q);
+ const publicList=publicMeds();
  const synonyms={oubli:["oubli","oublie","oubliee"],prise:["prise","repas","jeun","manger"],interactions:["interaction","association"],conservation:["conservation","conserver","frigo"],posologie:["posologie","poso","dose"],ecrasement:["ecraser","broyer","piler","ecrasement"]};
  const fieldMatch=(t,sec)=>norm(sec.id+" "+sec.title+" "+sec.content).includes(t)||Object.entries(synonyms).some(([key,terms])=>terms.includes(t)&&norm(sec.id+" "+sec.title).includes(key));
  const found=[];
  // La recherche de l’accueil indexe les variantes VIA leur molécule parente.
  // Ne pas produire de résultat autonome de variante : le moteur V112 utilise
  // childText et moleculeChildren() pour sélectionner la bonne présentation/rubrique.
- publicMeds().filter(m=>!isVariantFiche(m)).forEach(m=>{
+ publicList.filter(m=>!isVariantFiche(m)).forEach(m=>{
   const base=norm([displayMedName(m),m.name,m.dosage,m.dci,m.parent_dci,m.category,m.aliases,...(isMolecule(m)?(m.sections||[]).flatMap(sec=>sec.princepsNames||[]):[]),...indicationTags(m),...explorerClasses(m),...medicationForms(m),...(isGroup(m)?["fiche groupe","groupe therapeutique","famille de medicaments"]:[])].join(" "));
   const presentations=specialtyItems(m);
   const presText=x=>norm([x.name,x.p.dosage,x.p.lab,x.p.lab?"laboratoire":"",x.p.form,x.p.cip,...cipConditionnements(x.p).flatMap(c=>[c.cip,c.pack]),cipConditionnements(x.p).length?"cip":"",x.p.cis,x.p.cis?"cis":"",x.p.description,x.p.marking].join(" "));
@@ -4591,7 +4599,6 @@ function getSearchMatches(queryOverride=null){
  });
  // Les variantes publiées doivent apparaître individuellement dans les résultats.
  // Un résultat de la molécule mère ne suffit pas : il ne pointe que sur un dosage.
- const publicList=publicMeds();
  for(const variant of publicList.filter(isVariantFiche)){
   const parent=publicList.find(m=>memoPresentationOwner(m)&&String(m.id)===String(moleculeParentId(variant)));
   if(!parent)continue;
@@ -4626,6 +4633,9 @@ function getSearchMatches(queryOverride=null){
  }
  if(tokens.length)for(const m of meds.filter(x=>isPathologyFiche(x)&&memo245Visible(x))){if(memo252PathMatch(m,q))mergedFound.push({med:m,section:null,presentation:null});}
  const uniqueGroups=new Set();
+ // Cache limité à cette requête : aucune identité périmée après édition.
+ const identityScores=new Map();
+ const identityScore=m=>{if(!identityScores.has(m))identityScores.set(m,memoHomeIdentityScore(m,q));return identityScores.get(m);};
  return mergedFound.filter(item=>{
   if(!isGroup(item.med))return true;
   const id=String(item.med.id);
@@ -4634,7 +4644,7 @@ function getSearchMatches(queryOverride=null){
  }).sort((a,b)=>{
   // Regrouper les résultats par type pour garder les couleurs côte à côte.
   const typeRank=item=>item.presentation!==null?3:isGroup(item.med)?0:isMolecule(item.med)?1:2;
-  const identityDiff=memoHomeIdentityScore(b.med,q)-memoHomeIdentityScore(a.med,q);
+  const identityDiff=identityScore(b.med)-identityScore(a.med);
   if(identityDiff)return identityDiff;
   const rankDiff=typeRank(a)-typeRank(b);
   if(rankDiff)return rankDiff;
