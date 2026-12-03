@@ -2541,7 +2541,8 @@ header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:no
 #editor .editor-top-actions button:disabled,#editor #memo-editor-save-bottom:disabled{opacity:.5;cursor:not-allowed}
 #editor .editor-top-actions button:focus-visible,#editor #memo-editor-save-bottom:focus-visible{outline:2px solid #64947b;outline-offset:2px}
 #editor .editor-top-actions{gap:8px;flex-wrap:wrap}
-</style></head>
+</style><style> #editor .memo251-box{background:#f1f6f2;border:1px solid #cbded0;border-radius:12px;padding:14px;min-width:0} #editor .memo251-box h3{margin:0 0 12px;color:#315c46;font-size:16px} #editor .memo251-box label{color:#315c46} #editor .memo251-box>div+div{margin-top:12px} #editor .memo251-checks{font-size:13px;line-height:1.6} #editor .memo251-ok{color:#28644d} #editor .memo251-pending{color:#786b59} #editor .memo251-checks p{margin:8px 0 0} #editor .admin-meta:has(.memo251-box){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px!important} </style>
+</head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -5038,7 +5039,7 @@ $('search').addEventListener('keydown',e=>{
 });
 
 function isDocumentationSection(s){
- return !!s&&(String(s.id||'').toLowerCase()==='sources'||/sources\s+et\s+mise\s+[àa]\s+jour/i.test(String(s.title||'')));
+ return !!s&&(String(s.id||'').toLowerCase()==='sources'||/^sources(?:\s|$)/i.test(memoSectionCleanTitle(s.title)));
 }
 function ficheSourceContent(m,sections){
  const sources=(sections||[]).filter(s=>s.enabled!==false&&isDocumentationSection(s));
@@ -7679,6 +7680,7 @@ function renderEditor(id){
   panels.tracking.insertBefore(sourceHeading,metaGrid);
   panels.tracking.insertBefore(sourceArea,metaGrid);
  }
+ memo251Tracking(m,metaGrid,$("memo-editor-source-sections"));
  const footer=document.createElement("div");footer.className="memo-editor-footer";
  footer.innerHTML='<span class="muted">Pense à enregistrer tes modifications avant de quitter.</span><button type="button" class="primary" id="memo-editor-save-bottom"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-save-check preview-icon"><path d="M12.5 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10.2a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4v4.35"/><path d="m16 19 2 2 4-4"/><path d="M17 15.13V14a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg><span>Enregistrer</span></button>';
  editorRoot.appendChild(footer);
@@ -8981,6 +8983,52 @@ function prepareMoleculeVariants(m){
   return child;
  });
 }
+// V251 — contrôle documentaire commun, sans modification du schéma SQL.
+function memo251Checks(m){
+ const hasText=raw=>String(raw||'').replace(/\u00a0/g,' ').trim().length>0;
+ const own=(m.sections||[]).some(sec=>sec.enabled!==false&&sec.enabled!=="false"&&isDocumentationSection(sec)&&!memoSectionIsPlaceholder(sec)&&hasText(sec.content));
+ const legacy=hasText(m.source);
+ const presentations=m.presentations||[];
+ const rcp=isSpecialiteFiche(m)&&presentations.length>0&&presentations.every(p=>!!memoSafeSource(p.sourceUrl));
+ return [{label:'Au moins une source documentaire renseignée',ok:!!(own||legacy||rcp)},{label:'Date de dernière vérification renseignée',ok:/^\d{4}-\d{2}-\d{2}$/.test(String(m.updated||''))},{label:'Statut « vérifiée »',ok:m.status==='vérifiée'}];
+}
+function memo251Validate(m){
+ if(!m.published)return;
+ const missing=memo251Checks(m).filter(c=>!c.ok);
+ if(missing.length)throw new Error('Publication impossible : '+missing.map(c=>c.label).join(' ; ')+'. Complète les conditions ou choisis Brouillon.');
+}
+function memo251Tracking(m,metaGrid,sourceArea){
+ const panel=metaGrid.parentElement;
+ const verification=document.createElement('section');verification.className='memo251-box';
+ const publication=document.createElement('section');publication.className='memo251-box';
+ const heading=(parent,title)=>{const h=document.createElement('h3');h.textContent=title;parent.append(h);};
+ heading(verification,'Vérification scientifique');heading(publication,'Publication');
+ const status=$('f-status').parentElement,date=$('f-updated').parentElement,pub=$('f-published').parentElement;
+ date.querySelector('label').textContent='Date de dernière vérification';
+ verification.append(status,date);publication.append(pub);
+ const list=document.createElement('div');list.className='memo251-checks';list.setAttribute('aria-live','polite');publication.append(list);
+ metaGrid.replaceChildren(verification,publication);
+ if(sourceArea){sourceArea.classList.add('memo251-box');if(m.source){const note=document.createElement('p');note.className='muted';note.textContent='Source principale historique conservée : '+m.source;sourceArea.prepend(note);}}
+ const refresh=()=>{
+  const draft=clone(m);draft.status=$('f-status')?.value;draft.updated=$('f-updated')?.value;
+  for(const card of $('editor').querySelectorAll('.section-editor[data-section]:not([data-variant-section])')){
+   const sec=draft.sections?.[Number(card.dataset.section)];if(!sec)continue;
+   sec.title=card.querySelector('[data-field="title"]')?.value||sec.title;
+   const rich=card.querySelector('.memo-rich-editor');const field=card.querySelector('[data-field="content"]');
+   if(rich?.dataset.memoRichWired==='1')sec.content=memoRichSerialize(rich);else if(field)sec.content=field.value;
+   sec.enabled=!card.classList.contains('is-disabled');
+  }
+  const urls=[...$('editor').querySelectorAll('[data-pfield="sourceUrl"]')];
+  if(urls.length)draft.presentations=urls.map(el=>({sourceUrl:el.value}));
+  const checks=memo251Checks(draft),ready=checks.every(c=>c.ok),select=$('f-published');
+  list.replaceChildren();for(const c of checks){const line=document.createElement('div');line.className=c.ok?'memo251-ok':'memo251-pending';line.textContent=(c.ok?'✓ ':'○ ')+c.label;list.append(line);}
+  const note=document.createElement('p');note.className='muted';note.textContent=ready?'Conditions documentaires remplies. La validation professionnelle reste indispensable.':select.value==='true'?'Publication existante ou sélectionnée : complète les conditions avant enregistrement, ou choisis Brouillon.':'Enregistrement en brouillon possible.';list.append(note);
+  select.querySelector('option[value="true"]').disabled=!ready&&select.value!=='true';
+ };
+ const root=$('editor');const listener=()=>{if(!list.isConnected){root.removeEventListener('input',listener);root.removeEventListener('change',listener);root.removeEventListener('click',listener);return;}refresh();};
+ root.addEventListener('input',listener);root.addEventListener('change',listener);root.addEventListener('click',listener);refresh();
+}
+
 let editorSaveInProgress=false;
 async function saveEditor(id){if(!requireAdmin())return;
  if(editorSaveInProgress)return;
@@ -8988,7 +9036,7 @@ async function saveEditor(id){if(!requireAdmin())return;
  const draft=memo241Drafts.get(id)||meds.find(x=>x.id===id);if(!draft)return;
  editorSaveInProgress=true;const btn=$("saveMed");btn.disabled=true;
  try{captureEditorFields(draft);if(!draft.name.trim()||draft.name==='Nouvelle fiche')throw new Error('Renseigne le nom de la pathologie.');
- if(draft.published&&(draft.status!=='vérifiée'||!draft.updated||!draft.sections.some(s=>isDocumentationSection(s)&&String(s.content||'').trim())))throw new Error('Avant publication : renseigne les sources, la date et le statut vérifiée après validation professionnelle.');
+ memo251Validate(draft);
  await syncMedication(draft);memo241Drafts.delete(id);clearLocalDraft();editorOriginalSnapshot=null;detailLocation(id);renderDetail();toast('Fiche enregistrée.');
  }catch(e){toast('Enregistrement impossible : '+(e.message||e));console.error(e);}finally{editorSaveInProgress=false;if(btn.isConnected)btn.disabled=false;}return;
  }
@@ -9001,6 +9049,7 @@ async function saveEditor(id){if(!requireAdmin())return;
   const originalMoleculeParent=m.sections?.find(x=>x.moleculeRoot);
   if($("f-entry-type").value==="molecule"){const c=$("memo201-composition")?.memo201Read?.();if(!c?.components.length||!$("f-name").value.trim())throw new Error("Renseigne au moins une substance active et un nom de fiche.");if(new Set(c.components.map(x=>x.name.toLocaleLowerCase("fr"))).size!==c.components.length)throw new Error("Une substance active est renseignée plusieurs fois.");}
   captureEditorFields(m);
+  memo251Validate(m);
   if(wasMolecule&&!isMolecule(m)){
    if(originalMoleculeParent)originalMoleculeParent.moleculeRoot=true;
    throw new Error('Enregistrement bloqué : les métadonnées de la fiche molécule ont été altérées.');
