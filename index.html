@@ -2938,9 +2938,10 @@ async function loadCloudMeds(){
   }
  }
 }
-async function syncMedication(m){
- if(!requireAdmin())throw new Error("Accès administrateur requis");
+// V253.6 : préparation sans écriture, réutilisée avant le début de la sauvegarde.
+function prepareMedicationPayload(m){
  const payload=medToRow(m);
+ if(!payload.id)throw new Error("Identifiant de fiche manquant.");
  if(m.entry_type==='variant'){
   payload.entry_type='variant';
   const meta=payload.sections.find(x=>x.id==='variant-meta');
@@ -2950,13 +2951,18 @@ async function syncMedication(m){
    delete section.memofficineKind;
   }
  }
+ return payload;
+}
+function confirmedMedicationRow(payload,data){
+ if(!data||String(data.id)!==String(payload.id)||data.entry_type!==payload.entry_type)throw new Error("Enregistrement non confirmé : identifiant ou type de fiche inattendu.");
+ return rowToMed(data);
+}
+async function syncMedication(m){
+ if(!requireAdmin())throw new Error("Accès administrateur requis");
+ const payload=prepareMedicationPayload(m);
  const {data,error}=await supabaseClient.from("medications").upsert(payload).select().single();
  if(error){console.error(error);toast("Enregistrement refusé par Supabase : vérifie les permissions et la structure SQL");throw error}
- if(isPathologyFiche(m)&&!isPathologyFiche(data))throw new Error('Type pathologie non confirmé par Supabase.');
- if(m.entry_type==='variant'&&data.entry_type!=='variant'){
-  throw new Error('Supabase a renvoyé le type '+data.entry_type+' au lieu de variant. Vérifier un éventuel trigger SQL sur medications.');
- }
- const updated=rowToMed(data);const index=meds.findIndex(x=>x.id===updated.id);if(index>=0)meds[index]=updated;else meds.unshift(updated);selectedId=updated.id;renderFilters();renderResults();return updated;
+ const updated=confirmedMedicationRow(payload,data);const index=meds.findIndex(x=>x.id===updated.id);if(index>=0)meds[index]=updated;else meds.unshift(updated);selectedId=updated.id;renderFilters();renderResults();return updated;
 }
 function updateAdminHeader(){
  $("loginBtn").classList.toggle("hidden",admin);
@@ -9027,13 +9033,21 @@ function prepareMoleculeVariants(m){
  });
 }
 // V251 — contrôle documentaire commun, sans modification du schéma SQL.
+function validVerificationDate(value){
+ const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value||""));
+ if(!match)return false;
+ const [year,month,day]=match.slice(1).map(Number);
+ if(year<1||month<1||month>12||day<1)return false;
+ const leap=year%4===0&&(year%100!==0||year%400===0);
+ return day<=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][month-1];
+}
 function memo251Checks(m){
  const hasText=raw=>String(raw||'').replace(/\u00a0/g,' ').trim().length>0;
  const own=(m.sections||[]).some(sec=>sec.enabled!==false&&sec.enabled!=="false"&&isDocumentationSection(sec)&&!memoSectionIsPlaceholder(sec)&&hasText(sec.content));
  const legacy=hasText(m.source);
  const presentations=m.presentations||[];
  const rcp=isSpecialiteFiche(m)&&presentations.length>0&&presentations.every(p=>!!memoSafeSource(p.sourceUrl));
- return [{label:'Au moins une source documentaire renseignée',ok:!!(own||legacy||rcp)},{label:'Date de dernière vérification renseignée',ok:/^\d{4}-\d{2}-\d{2}$/.test(String(m.updated||''))},{label:'Statut « vérifiée »',ok:m.status==='vérifiée'}];
+ return [{label:'Au moins une source documentaire renseignée',ok:!!(own||legacy||rcp)},{label:'Date de dernière vérification valide',ok:validVerificationDate(m.updated)},{label:'Statut « vérifiée »',ok:m.status==='vérifiée'}];
 }
 function memo251Validate(m){
  if(!m.published)return;
@@ -9086,6 +9100,7 @@ async function saveEditor(id){if(!requireAdmin())return;
  const m=meds.find(x=>x.id===id);if(!m)return;
  editorSaveInProgress=true;
  const button=$("saveMed");
+ let confirmedParent=null,confirmedVariants=0,confirmedArchives=0,remoteAttempted=false;
  if(button){button.disabled=true;button.querySelector("span").textContent="Enregistrement…"}
  try{
   const wasMolecule=isMolecule(m);
@@ -9110,13 +9125,20 @@ async function saveEditor(id){if(!requireAdmin())return;
    isVariantFiche(child)&&String(moleculeParentId(child))===String(m.id)&&
    !retainedVariantIds.has(String(child.id))
   ).map(child=>String(child.id));
+  // Préparer tous les payloads avant la première écriture ou téléversement.
+  const planned=[m,...(variants||[])];
+  const plannedIds=new Set();
+  for(const item of planned){const payload=prepareMedicationPayload(item);const key=String(payload.id);if(plannedIds.has(key))throw new Error("Identifiant de fiche ou variante en double.");plannedIds.add(key);}
   // Ne retirer les brouillons qu'après la réussite de toutes les écritures.
+  remoteAttempted=true;
   await uploadPresentationPhotos(m);
-  await syncMedication(m);
+  persistEditorDraft(m);
+  confirmedParent=await syncMedication(m);
   if(variants){
    for(const child of variants){
     await uploadPresentationPhotos(child);
     await syncMedication(child);
+    confirmedVariants++;
    }
    // Supprimer les variantes abandonnées uniquement APRÈS les enregistrements
    // réussis, pour limiter les risques de perte de données en cas d'échec.
@@ -9127,12 +9149,14 @@ async function saveEditor(id){if(!requireAdmin())return;
     meds=meds.filter(item=>String(item.id)!==childId);
     pendingPresentationPhotos.delete(childId);
     pendingTabletPhotos.delete(childId);
+    confirmedArchives++;
    }
    selectedId=m.id;
   }
   delete m._variantDrafts;
   delete m._explicitlyRemovedVariants;
   clearLocalDraft();
+  editorOriginalSnapshot=null;
   detailLocation(id);renderDetail();
   // Après la sauvegarde, afficher le début de la fiche qui vient d'être modifiée.
   // Deux frames laissent au navigateur le temps d'afficher la vue consultation.
@@ -9147,7 +9171,18 @@ async function saveEditor(id){if(!requireAdmin())return;
   toast("Fiche enregistrée et photos synchronisées");
  }catch(e){
   console.error(e);
-  toast("Échec de l’enregistrement : "+(e.message||"vérifie Supabase Storage"));
+  // Si le parent a été confirmé mais un enfant a échoué, garder le brouillon
+  // éditable et conserver le parent confirmé comme base pour un éventuel abandon.
+  if(confirmedParent&&editorId===id){
+   editorOriginalSnapshot=clone(confirmedParent);
+   const index=meds.findIndex(item=>item.id===id);
+   if(index>=0)meds[index]=m;
+   selectedId=id;
+  }
+  if(editorId===id)persistEditorDraft(m);
+  const message=e.message||String(e);
+  const partial=confirmedParent?` Sauvegarde partielle : fiche principale confirmée, ${confirmedVariants} variante(s) et ${confirmedArchives} archivage(s) confirmés. Brouillon conservé ; vérifie les données avant de réessayer.`:remoteAttempted?" Une opération distante a pu être effectuée ; vérifie les données avant de réessayer.":"";
+  toast("Échec de l’enregistrement : "+message+partial);
  }finally{
   editorSaveInProgress=false;
   const currentButton=$("saveMed");
