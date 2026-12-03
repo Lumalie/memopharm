@@ -2828,7 +2828,6 @@ function memo213Glance(m){return isGroup(m)?"__C’est quoi ?__\n\n__Quelles son
 function memo213Prepare(m){const g=m.sections?.find(x=>x.id==='coup-oeil');if(!g)return;const v=String(g.content||'').trim();if(!v||v===memo213OldGlance||v===MEMO_MOLECULE_GLANCE||v===memo213Glance({entry_type:'groupe'})||v===memo213Glance({entry_type:'specialite'})||[DEFAULT_SECTIONS,GROUP_SECTIONS].some(a=>v===a.find(x=>x.id==='coup-oeil')?.content))g.content=memo213Glance(m);}
 
 const MEMO_INLINE_TABLE="[[memo-inline-table:";
-const MEMO_MOLECULE_POSOLOGY=" | Adulte | Enfant\n |  | \n |  | ";
 const MEMO_SAFETY_HEADINGS="**⛔ Contre-indications**\\n\\n**🟡 Précautions d’emploi**\\n\\n**💊 Interactions médicamenteuses**";
 const MEMO_SAFETY_TITLE="⚠️ Sécurité & interactions";
 function memoSafetyContent(content){
@@ -3184,7 +3183,6 @@ function groupOptions(m){
 const GROUP_LEVEL_COLORS=[{bg:"#eaf3ed",fg:"#2f684b",border:"#a8ccb3"}];
 const DOSAGE_COLOR={bg:"#faeee7",fg:"#98553f",border:"#dfb5a4"};
 const SPECIALITE_COLOR={bg:"#e4f5f2",fg:"#1e7169",border:"#9acfc6"};
-const PRESENTATION_COLOR={bg:"#e6f0fb",fg:"#315b87",border:"#83add9"};
 function typeColorStyle(c){return `--group-bg:${c.bg};--group-fg:${c.fg};--group-border:${c.border};`;}
 function groupDepth(group,visible=publicMeds()){
  const byId=new Map(visible.filter(isGroup).map(g=>[String(g.id),g]));
@@ -4334,7 +4332,6 @@ function memoEquivPresentationDetails(items){
 }
 // Conserver l'état des accordéons pendant la navigation interne et les rendus.
 const memoEquivOpenSpecialties=new Set();
-const memoEquivOpenDcis=new Set();
 let memoCorrespondenceTab="generic";
 function memoSetCorrespondenceTab(tab){
  memoCorrespondenceTab=tab==="generic"?"generic":"dci";
@@ -5160,7 +5157,6 @@ function memo193Parent(m){if(!m||!isSpecialiteFiche(m))return null;const meta=m.
 function memo193Mode(m,k){const mode=m?.sections?.[0]?.badgeInheritance?.[k];if(mode==='local'||mode==='inherit')return mode;const r=m?.sections?.[0]?.reproSafety?.[k];return (r&&(r.status&&r.status!=='non-renseigne'||r.note||r.source||r.checked)||memoRawFlags(m)[k]===true||memoRawBadgeLinks(m)[k])?'local':'inherit'}
 function memo193Inherited(m,k){return !!memo193Parent(m)&&memo193Mode(m,k)==='inherit'}
 function memo193ModeField(m,k){return isSpecialiteFiche(m)?`<label style="display:block;margin:8px 0;font-size:.85rem">Provenance <select data-badge-inheritance="${k}"><option value="inherit" ${memo193Mode(m,k)==='inherit'?'selected':''}>Hériter de la molécule</option><option value="local" ${memo193Mode(m,k)==='local'?'selected':''}>Personnaliser</option></select><small>Les valeurs locales sont conservées. Vérifier l’applicabilité à la spécialité.</small></label>`:''}
-function memo193Origin(m,k){const p=memo193Parent(m);return p&&memo193Inherited(m,k)?`<span class="memo-repro-tip-meta">Hérité de ${esc(displayMedName(p))} — applicabilité à la spécialité à vérifier.</span>`:''}
 function memo193Reference(m){const p=memo193Parent(m);return p?`<a data-v190-fiche="${esc(p.id)}" href="#" class="memo193-reference"><strong>Fiche molécule — ${esc(displayMedName(p))} ↗</strong><small>Consulter les informations générales et pharmacologiques</small></a>`:''}
 function memoReproInfo(m,local=false){
  const raw=m?.sections?.[0]?.reproSafety||{}; const parent=!local&&memo193Parent(m);const d={...raw};if(parent)for(const k of ["pregnancy","breastfeeding"])if(memo193Inherited(m,k))d[k]=memoReproInfo(parent,true)[k];
@@ -5234,10 +5230,6 @@ function memoV67Alerts(m,p=null,rootOverride=null){
   const tip=url?'Ouvrir la source renseignée ↗':'Aucun lien renseigné : modifier la fiche pour ajouter une source';
   return `<${tag} class="memo-v67-alert memo-v69-${kind}${kind==='vigilance'?` memo-driving-${level}`:''}"${attrs} aria-label="${esc(title)}${url?' — ouvrir la source (nouvel onglet)':kind==='vigilance'?'':' — source non renseignée'}"${kind==='vigilance'?'':` title="${esc(title)}${url?' — consulter la source':''}"`}>${kind==='vigilance'?`<svg width="46" height="46" viewBox="0 0 100 90" aria-hidden="true"><path d="M50 7 L94 82 H6 Z" fill="white" stroke="${({1:'#d4a900',2:'#e77d20',3:'#d62932'})[level]||'#777'}" stroke-width="8" stroke-linejoin="round"/><g transform="translate(0 4)"><path d="M25 57 Q25 50 36 48 L45 39 Q55 35 65 40 L75 49 Q82 50 81 60 L77 64 H26 Z" fill="#171717"/><path d="M40 48 L48 41 H54 V48 Z M58 41 H63 L71 48 H58 Z" fill="white"/><circle cx="36" cy="63" r="7" fill="#171717" stroke="white" stroke-width="2"/><circle cx="70" cy="63" r="7" fill="#171717" stroke="white" stroke-width="2"/></g></svg>`:kind==='photo'?'<span class="memo-v67-sun" aria-hidden="true"></span>':`<span class="memo-v67-mte">${label}</span>`}<span class="memo-repro-tooltip" role="tooltip"><span class="memo-repro-tip-title">${esc(title)}</span><span class="memo-repro-tip-note">${kind==='vigilance'?`<em>${esc(drivingTip[0])}</em><br><strong>${esc(drivingTip[1])}</strong> ${esc(drivingTip[2])}`:url?'Lien personnalisé enregistré dans cette fiche.':'Aucune source définie pour ce badge.'}</span>${kind!=='vigilance'||url?`<span class="memo-repro-tip-action">${tip}</span>`:''}</span></${tag}>`;
  }).join('');
-}
-function memoV103DurationLabel(value){
- const v=String(value??"").trim();
- return v?`<span class="memo-v103-duration">${esc(v)}</span>`:"";
 }
 function memoV93StorageBadges(m){
  if(!isSpecialiteFiche(m))return '';
@@ -6194,28 +6186,6 @@ function memoExcChooseVariant(id){
  $("memoExcVariantSearch").removeAttribute("aria-activedescendant");
  $("memoExcVariantSearch").setAttribute("aria-expanded","false");
  memoRenderExcipientPage();
-}
-// Liste de repérage indicative : la qualification EEN dépend du RCP exact,
-// de la voie, de la quantité et des seuils réglementaires applicables.
-const MEMO_EEN_CANDIDATES=[
- ["aspartam",/\baspartam\b|\be951\b/i],
- ["sorbitol",/\bsorbitol\b|\be420\b/i],
- ["dioxyde de soufre",/\bdioxyde de soufre\b|\be220\b|\bsulfites?\b/i],
- ["alcool benzylique",/\balcool benzylique\b/i],
- ["benzoate de benzyle",/\bbenzoate de benzyle\b/i],
- ["propylène glycol",/\bpropylene glycol\b|\bpropyl[eè]ne glycol\b|\be1520\b/i],
- ["lactose",/\blactose\b/i],
- ["saccharose",/\bsaccharose\b/i],
- ["glucose",/\bglucose\b/i],
- ["éthanol",/\bethanol\b|\béthanol\b|\balcool ethylique\b/i],
- ["sodium",/^sodium(?:\s*\([^)]*\))?$/i],
- ["huile d'arachide",/\barachide\b/i],
- ["huile de soja",/\bsoja\b/i],
- ["mannitol",/\bmannitol\b|\be421\b/i]
-];
-function memoEenCandidate(label){
- const norm=memoExcipientNormalize(label);
- return MEMO_EEN_CANDIDATES.some(([,rx])=>rx.test(norm));
 }
 function memoExcipientComparator(child){
  const page=document.querySelector("#excView>.memo-equiv-page");
@@ -9467,7 +9437,6 @@ function renderSources(){
  $("sourcesAdmin").classList.toggle("hidden",!admin);
  if(admin)renderSourcesEditor();
 }
-let pendingSources=null;
 function renderSourcesEditor(){
  if(!admin)return;
  const adminBox=$('sourcesAdmin');
