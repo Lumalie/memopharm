@@ -4545,12 +4545,13 @@ function memoHomeIdentityScore(m,q){
  const query=memo252Norm(q);
  return Math.max(0,...names.filter(Boolean).map(value=>{const n=memo252Norm(value);return n===query?300:n.startsWith(query)?200:n.includes(query)?100:0}));
 }
+const memo254RubricAliases={oubli:["oubli","oublie","oubliee"],prise:["prise","repas","jeun","manger"],interactions:["interaction","interactions","association"],conservation:["conservation","conserver","frigo"],posologie:["posologie","poso","dose"],ecrasement:["ecraser","broyer","piler","ecrasement"],indications:["indication","indications"],effets:["effet","effets"],age:["age"],grossesse:["grossesse"],allaitement:["allaitement"]};
+function memo254RubricMatch(sec,t){const label=norm(sec.id+' '+sec.title);return label.includes(t)||Object.entries(memo254RubricAliases).some(([key,terms])=>terms.includes(t)&&label.includes(key));}
 function getSearchMatches(queryOverride=null){
  const q=memo252Norm(queryOverride===null?$("search").value.trim():queryOverride);
  const tokens=searchQueryTokens(q);
  const publicList=publicMeds();
- const synonyms={oubli:["oubli","oublie","oubliee"],prise:["prise","repas","jeun","manger"],interactions:["interaction","association"],conservation:["conservation","conserver","frigo"],posologie:["posologie","poso","dose"],ecrasement:["ecraser","broyer","piler","ecrasement"]};
- const fieldMatch=(t,sec)=>norm(sec.id+" "+sec.title+" "+sec.content).includes(t)||Object.entries(synonyms).some(([key,terms])=>terms.includes(t)&&norm(sec.id+" "+sec.title).includes(key));
+ const fieldMatch=(t,sec)=>norm(sec.content).includes(t)||memo254RubricMatch(sec,t);
  const found=[];
  // La recherche de l’accueil indexe les variantes VIA leur molécule parente.
  // Ne pas produire de résultat autonome de variante : le moteur V112 utilise
@@ -4763,20 +4764,21 @@ function previewSearchResult(item){
  const headerHtml=`${ficheBreadcrumb(m)}<div class="detailtop"><div><div class="group-kicker" style="${entityTreeStyle(m)}color:var(--group-fg)">${medicationFicheLabel(m)}</div><h2 style="${entityTreeStyle(m)}color:var(--group-fg)"><button type="button" class="search-preview-title-link" data-preview-open-title title="Ouvrir la fiche complète" style="color:inherit">${esc(displayMedName(m))}</button></h2><div class="tags">${explorerClasses(m).map(t=>`<button type="button" class="tag tag-category" data-filter-class="${esc(t)}" title="Explorer cette classe thérapeutique">${esc(t)}</button>`).join("")}${formBadge}${indicationTags(m).map(t=>`<button type="button" class="tag tag-indication" data-filter-ind="${esc(t)}">${esc(t)}</button>`).join("")}${admin?`<span class="tag status">${esc(String(m.status||"à vérifier").toLocaleLowerCase("fr"))}</span>`:""}</div>${activeIngredientsHtml}${isMolecule(m)||isSpecialiteFiche(m)?"":practicalBadges(m)}</div>${isMolecule(m)||isSpecialiteFiche(m)?`<div class="memo-preview-vigilance" aria-label="Badges de vigilance"><div class="memo-v67-practical">${memoV67Alerts(m)}</div>${memoReproBadges(m)}</div>`:""}</div>`;
  // V109 : analyser séparément le nom, le dosage et la rubrique demandée.
  const queryNorm=norm($('search')?.value||'');
- const queryTokens=queryNorm.split(/\s+/).filter(Boolean);
+ const queryTokens=searchQueryTokens($('search')?.value||'');
  const names=norm([m.name,m.dosage,m.form,m.aliases||''].join(' ')).split(/\s+/).filter(Boolean);
- const sectionAliases={posologie:['poso','posologie','dose'],prise:['prise','repas'],interactions:['interaction','interactions'],oubli:['oubli'],indications:['indication','indications'],conservation:['conservation'],effets:['effet','effets'],age:['age'],grossesse:['grossesse'],allaitement:['allaitement']};
  // Même préparation des cartes prioritaires que dans la fiche complète.
  const {sections:previewSections,alert:previewAlert,glance:previewGlance,advice:previewAdvice}=prepareFicheRenderSections(m);
  const priorityIds=new Set(["alerte-delivrance","coup-oeil","conseils-comptoir"]);
- const validSections=previewSections.filter(x=>!priorityIds.has(x.id)&&!isDocumentationSection(x)&&String(x.content||'').trim());
+ const usableSection=x=>!x.sharedError&&!!(String(x.content||'').trim()||x.imageData||x.imageUrl);
+ const validSections=previewSections.filter(x=>!priorityIds.has(x.id)&&!isDocumentationSection(x)).map(x=>resolveSharedSection(m,x)).filter(usableSection);
  const doseChildren=memoPresentationOwner(m)?moleculeChildren(m):[];
- const childSectionTitles=doseChildren.flatMap(c=>(c.sections||[]).filter(x=>x.enabled!==false).map(x=>norm(x.id+' '+x.title)));
- const sectionToken=t=>[...validSections.map(x=>norm(x.id+' '+x.title)),...childSectionTitles].some(label=>label.includes(t)||Object.entries(sectionAliases).some(([key,arr])=>arr.includes(t)&&label.includes(key)));
+ const childSectionTitles=doseChildren.flatMap(c=>(c.sections||[]).filter(x=>x.enabled!==false&&!isDocumentationSection(x)).map(x=>resolveSharedSection(c,x)).filter(usableSection));
+ const sectionToken=t=>[...validSections,...childSectionTitles].some(x=>memo254RubricMatch(x,t));
  const specificTokens=queryTokens.filter(t=>!names.some(n=>n===t||n.startsWith(t)&&t.length>=3));
  const rubricTokens=specificTokens.filter(sectionToken);
- const matchingSection=rubricTokens.length?validSections.find(x=>rubricTokens.every(t=>{const label=norm(x.id+' '+x.title);return label.includes(t)||Object.entries(sectionAliases).some(([key,arr])=>arr.includes(t)&&label.includes(key))})):null;
- const targetSection=matchingSection||sec&&rubricTokens.length?matchingSection||sec:null;
+ const matchingSection=rubricTokens.length?validSections.find(x=>rubricTokens.every(t=>memo254RubricMatch(x,t))):null;
+ const resultSection=sec&&validSections.find(x=>x.id===sec.id&&rubricTokens.some(t=>memo254RubricMatch(x,t)));
+ const targetSection=resultSection||matchingSection||null;
  const dosageTokens=specificTokens.filter(t=>!rubricTokens.includes(t));
  const matchingChildren=dosageTokens.length?doseChildren.map(child=>{
   const dose=norm(String(child.dosage||ingredientTitleDose(child)||''));
@@ -4805,8 +4807,8 @@ function previewSearchResult(item){
  const commercialMatch=memoHomeCommercialMatch(m,queryNorm,forcedChild);
  const selectedChild=commercialMatch?.child||(moleculeOnlyPreview?null:(forcedChild||(matchingChildren[0]?.child||defaultChild||null)));
  if(commercialMatch)memoSetViewChoice(selectedChild.id,{presentation:commercialMatch.option.key});
- const childSections=selectedChild?(selectedChild.sections||[]).filter(x=>x.enabled!==false&&!isDocumentationSection(x)).map(x=>resolveSharedSection(selectedChild,x)).filter(x=>String(x.content||'').trim()):[];
- const childMatch=rubricTokens.length?childSections.find(x=>rubricTokens.every(t=>{const label=norm(x.id+' '+x.title);return label.includes(t)||Object.entries(sectionAliases).some(([key,arr])=>arr.includes(t)&&label.includes(key))})):null;
+ const childSections=selectedChild?(selectedChild.sections||[]).filter(x=>x.enabled!==false&&!isDocumentationSection(x)).map(x=>resolveSharedSection(selectedChild,x)).filter(usableSection):[];
+ const childMatch=rubricTokens.length?childSections.find(x=>rubricTokens.every(t=>memo254RubricMatch(x,t))):null;
  const targeted=!!rubricTokens.length;
  if(memo254Allowed()&&memo254Enabled&&memo254Current){memo254Current.preview={name:displayMedName(m),queryTokens,identityTokens:names,specificTokens,rubricTokens,dosageTokens,matchingSection:matchingSection?.id||null,targetSection:targetSection?.id||null,selectedChild:selectedChild?{name:selectedChild.name,dosage:selectedChild.dosage,form:selectedChild.form}:null,childMatch:childMatch?.id||null,targeted};const trace=$('memo254Trace');if(trace)trace.textContent=JSON.stringify(memo254Current,null,2);}
  const safeSection=x=>renderSection(x).replace(/\sid="section-[^"]*"/g,'').replace(/(<section\b[^>]*>)\s*<h3>[^<]*<\/h3>/i,'$1');
@@ -4912,7 +4914,7 @@ function syncSearchWorkspace(query,found){
  $('searchWorkspace').classList.toggle('hidden',!active);
  const dropdown=$('searchSuggestions');const target=active?$('searchResultsSlot'):$('mainSearchCard');
  if(dropdown.parentElement!==target){if(active)target.appendChild(dropdown);else $('mainSearchCard').insertBefore(dropdown,$('filters'))}
- if(active){dropdown.classList.remove('hidden');const match=(!queryChanged&&found.find(x=>searchPreviewKey(x)===previewSearchKey))||found[0];if(match){const variant=match.presentation===null?memoSearchResultVariant(match.med,query):null;previewSearchResult(variant?{med:variant,section:null,presentation:null}:match);}else $('searchPreview').innerHTML='<div class="empty">Aucun résultat pour cette recherche.</div>'}
+ if(active){dropdown.classList.remove('hidden');const match=(!queryChanged&&found.find(x=>searchPreviewKey(x)===previewSearchKey))||found[0];if(match){const variant=match.presentation===null?memoSearchResultVariant(match.med,query):null;previewSearchResult(variant?{med:variant,section:match.section,presentation:null}:match);}else $('searchPreview').innerHTML='<div class="empty">Aucun résultat pour cette recherche.</div>'}
  else {previewSearchKey='';previewHistoryReady=false;}
 }
 let highlightedSearchIndex=-1;
@@ -4993,7 +4995,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'254.0.2',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'254.2.1',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
