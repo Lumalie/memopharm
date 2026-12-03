@@ -2766,18 +2766,23 @@ const $=id=>document.getElementById(id);
 // Brouillon temporaire persistant dans ce navigateur, propre au compte administrateur.
 const draftKey=()=>currentUser?.id?"memofficine-editor-v3:"+currentUser.id:null;
 let editorId=null,editorOriginalSnapshot=null;
-function saveLocalDraft(){
- if(!admin||!editorId||$("editor").classList.contains("hidden"))return;
- if($("f-entry-type")?.value==="pathologie"){const draft=memo241Drafts.get(editorId)||meds.find(x=>x.id===editorId);if(draft){captureEditorFields(draft);memo241Drafts.set(editorId,draft);}return;}
- const m=meds.find(x=>x.id===editorId);if(!m)return;
- captureEditorFields(m);
-  // Sauvegarder aussi les changements encore non validés des sous-onglets.
-  // Cette fonction est appelée lors des changements de focus/onglet navigateur.
-  if(typeof window.memoCaptureVariantDraft==='function')window.memoCaptureVariantDraft(m);
+// V253.4.1 : même persistance locale pour les quatre types de fiches.
+function persistEditorDraft(m){
+ if(!admin||!m?.id)return;
  try{const key=draftKey();if(key)localStorage.setItem(key,JSON.stringify({id:m.id,med:m,savedAt:Date.now()}));}
  catch(e){console.warn("Brouillon local indisponible",e)}
 }
-function clearLocalDraft(){try{const key=draftKey();if(key)localStorage.removeItem(key)}catch(e){console.warn(e)}}
+function saveLocalDraft(){
+ if(!admin||!editorId||$("editor").classList.contains("hidden")||editorSaveInProgress)return;
+ const isPath=$("f-entry-type")?.value==="pathologie";
+ const m=isPath?(memo241Drafts.get(editorId)||meds.find(x=>x.id===editorId)):meds.find(x=>x.id===editorId);
+ if(!m)return;
+ captureEditorFields(m);
+ if(isPath)memo241Drafts.set(editorId,m);
+ else if(typeof window.memoCaptureVariantDraft==='function')window.memoCaptureVariantDraft(m);
+ persistEditorDraft(m);
+}
+function clearLocalDraft(){const key=draftKey();if(!key)return;for(const storage of ['localStorage','sessionStorage'])try{window[storage].removeItem(key)}catch(e){console.warn(e)}}
 function restoreLocalDraft(){
  if(!admin)return false;
  try{
@@ -2796,8 +2801,14 @@ function restoreLocalDraft(){
    if(typeof setView==="function")setView("home");
   }
   const i=meds.findIndex(m=>m.id===draft.med.id);
-  if(i>=0)meds[i]=draft.med;else meds.unshift(draft.med);
-  selectedId=draft.med.id;renderFilters();renderResults();renderEditor(selectedId);return true;
+  const saved=i>=0?clone(meds[i]):null;
+  // Ne jamais injecter une pathologie non enregistrée dans la collection de référence.
+  if(isPathologyFiche(draft.med))memo241Drafts.set(draft.med.id,draft.med);
+  else if(i>=0)meds[i]=draft.med;else meds.unshift(draft.med);
+  selectedId=draft.med.id;renderFilters();renderResults();renderEditor(selectedId);
+  // Retour à la fiche doit restaurer la version chargée, pas le brouillon récupéré.
+  if(saved)editorOriginalSnapshot=saved;
+  return true;
  }catch(e){console.warn("Restauration du brouillon impossible",e);return false}
 }
 
@@ -7413,7 +7424,7 @@ function showLogin(){
  $("confirmLogin").onclick=async()=>{const email=$("loginEmail").value.trim(),password=$("loginPassword").value;if(!email||!password){toast("Renseigne ton adresse e-mail et ton mot de passe");return}
  const {error}=await supabaseClient.auth.signInWithPassword({email,password});if(error){toast("Connexion impossible : vérifie l'adresse et le mot de passe");console.error(error);return}$("modalRoot").innerHTML="";};
 }
-async function logout(){if(currentView==="trash")navigateToView("home");clearLocalDraft();editorId=null;const {error}=await supabaseClient.auth.signOut();if(error){toast("Déconnexion impossible");return}currentUser=null;admin=false;setAdmin(false);await loadCloudMeds();toast("Déconnexion effectuée")}
+async function logout(){if(currentView==="trash")navigateToView("home");clearLocalDraft();memo241Drafts.clear();editorOriginalSnapshot=null;editorId=null;const {error}=await supabaseClient.auth.signOut();if(error){toast("Déconnexion impossible");return}currentUser=null;admin=false;setAdmin(false);await loadCloudMeds();toast("Déconnexion effectuée")}
 function scrollToNewEditor(){
  requestAnimationFrame(()=>requestAnimationFrame(()=>{
   const editor=$("editor");
@@ -7779,12 +7790,12 @@ function renderEditor(id){
   const chosen=$("f-entry-type").value;
   if(chosen==='pathologie'&&!isPathologyFiche(m)){
    const draft=memo241Draft(m);draft.name=$('f-name').value||m.name;memo241Drafts.set(id,draft);
-   memoEditorActiveTab='identity';memoEditorOpenSection=null;renderEditor(id);return;
+   memoEditorActiveTab='identity';memoEditorOpenSection=null;renderEditor(id);saveLocalDraft();return;
   }
   if(isPathologyFiche(m)&&chosen!=='pathologie'){
    if(meds.some(x=>x.id===id&&isPathologyFiche(x))){$('f-entry-type').value='pathologie';return;}
    if(!confirm('Quitter le brouillon pathologie ? Son contenu temporaire sera perdu.')){$('f-entry-type').value='pathologie';return;}
-   memo241Drafts.delete(id);memoEditorActiveTab='identity';renderEditor(id);return;
+   memo241Drafts.delete(id);memoEditorActiveTab='identity';renderEditor(id);saveLocalDraft();return;
   }
   if($("f-entry-type").value==="groupe"&&!isGroup(m)){
    const priorSections=m.sections||[];
@@ -9057,7 +9068,7 @@ async function saveEditor(id){if(!requireAdmin())return;
  if($("f-entry-type")?.value==="pathologie"){
  const draft=memo241Drafts.get(id)||meds.find(x=>x.id===id);if(!draft)return;
  editorSaveInProgress=true;const btn=$("saveMed");btn.disabled=true;
- try{captureEditorFields(draft);if(!draft.name.trim()||draft.name==='Nouvelle fiche')throw new Error('Renseigne le nom de la pathologie.');
+ try{captureEditorFields(draft);persistEditorDraft(draft);if(!draft.name.trim()||draft.name==='Nouvelle fiche')throw new Error('Renseigne le nom de la pathologie.');
  memo251Validate(draft);
  await syncMedication(draft);memo241Drafts.delete(id);clearLocalDraft();editorOriginalSnapshot=null;detailLocation(id);renderDetail();toast('Fiche enregistrée.');
  }catch(e){toast('Enregistrement impossible : '+(e.message||e));console.error(e);}finally{editorSaveInProgress=false;if(btn.isConnected)btn.disabled=false;}return;
@@ -9071,6 +9082,8 @@ async function saveEditor(id){if(!requireAdmin())return;
   const originalMoleculeParent=m.sections?.find(x=>x.moleculeRoot);
   if($("f-entry-type").value==="molecule"){const c=$("memo201-composition")?.memo201Read?.();if(!c?.components.length||!$("f-name").value.trim())throw new Error("Renseigne au moins une substance active et un nom de fiche.");if(new Set(c.components.map(x=>x.name.toLocaleLowerCase("fr"))).size!==c.components.length)throw new Error("Une substance active est renseignée plusieurs fois.");}
   captureEditorFields(m);
+  if(typeof window.memoCaptureVariantDraft==='function')window.memoCaptureVariantDraft(m);
+  persistEditorDraft(m);
   memo251Validate(m);
   if(wasMolecule&&!isMolecule(m)){
    if(originalMoleculeParent)originalMoleculeParent.moleculeRoot=true;
