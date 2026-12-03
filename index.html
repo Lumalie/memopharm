@@ -4066,11 +4066,12 @@ function memo243RenderPaths(){
  root.querySelector('.memo-explorer-results>h3').textContent=query?'Résultats de recherche':(memo243Category||'Toutes les pathologies');
  sidebar.replaceChildren();cards.replaceChildren();
  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
- if(admin){sidebar.append(button('+ Nouvelle fiche pathologie',()=>{saveLocalDraft();const id=crypto.randomUUID();const m=memo241Draft({id,name:'Nouvelle fiche',status:'À vérifier',updated:'',source:'',form:'',parent_dci:''});memo241Drafts.set(id,m);renderEditor(id);scrollToNewEditor();}));}
- const all=button('Toutes les catégories',()=>{memo243Category='';renderExplorer();});all.setAttribute('aria-pressed',String(!memo243Category));all.classList.add('memo247-category');sidebar.append(all);
- cats.forEach(c=>{const b=button(c,()=>{memo243Category=c;renderExplorer();});b.setAttribute('aria-pressed',String(c===memo243Category));b.classList.add('memo247-category');sidebar.append(b);});
+ const directory=document.createElement('div');directory.className='memo-v172-directory memo247-path-directory';
+ const nav=document.createElement('nav');nav.setAttribute('aria-label','Catégories de pathologies');directory.append(nav);sidebar.append(directory);
+ const categoryButton=(label,value)=>{const b=button(label,()=>{memo243Category=value;renderExplorer();});b.innerHTML=`<span>${esc(label)}</span>${memoV172Chevron(false)}`;b.setAttribute('aria-pressed',String(memo243Category===value));nav.append(b);};
+ categoryButton('Toutes les catégories','');cats.forEach(c=>categoryButton(c,c));
  if(!visible.length){const empty=document.createElement('div');empty.className='memo-explorer-empty-results';empty.textContent='Aucune fiche pathologie correspondante.';cards.append(empty);return;}
- visible.forEach(m=>{const row=document.createElement('div');row.className='memo243-result';const name=button(m.name||'Nouvelle fiche',()=>{saveLocalDraft();if(memo241Drafts.has(m.id)){renderEditor(m.id);memo242Preview(m);}else openMedication(m.id);});name.classList.add('memo247-path-name');row.append(name);const meta=document.createElement('div');meta.className='muted';meta.textContent=[cat(m),m.aliases,m.published?'Publié':'Brouillon non publié'].filter(Boolean).join(' · ');row.append(meta);if(admin)row.append(button('Modifier',()=>{saveLocalDraft();renderEditor(m.id);}));cards.append(row);});
+ visible.forEach(m=>{const row=document.createElement('div');row.className='memo243-result';const name=button(m.name||'Nouvelle fiche',()=>{saveLocalDraft();if(memo241Drafts.has(m.id)){renderEditor(m.id);memo242Preview(m);}else openMedication(m.id);});name.classList.add('memo247-path-name');row.append(name);if(!memo243Category){const meta=document.createElement('div');meta.className='muted';meta.textContent=cat(m);row.append(meta);}cards.append(row);});
 }
 function renderExplorer(){
  const path=memo243Mode==='path';
@@ -10255,13 +10256,19 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 </style>
 <style id="memo243-explorer">
 #memoPathTabs{display:flex;gap:8px;margin:12px 0 20px}#memoPathTabs button{flex:1;padding:12px;border:1px solid #d6a9c6;border-radius:12px;background:#fff;color:#79516e;font-weight:650}#memoPathTabs button[aria-selected=true]{background:#f5e5ef;color:#91466f}
-#exploreView.memo243-path .explore-controls{display:none!important}#exploreView.memo243-path #exploreSidebarTree{display:grid;gap:6px}#exploreView.memo243-path #exploreSidebarTree button{text-align:left;color:#88466f}#exploreView.memo243-path #exploreSidebarTree button[aria-pressed=true]{background:#f5e5ef;border-color:#d6a9c6}#exploreView.memo243-path .memo243-result{border:1px solid #d6a9c6;border-radius:12px;padding:12px;margin-bottom:8px;background:#fff}#exploreView.memo243-path .memo243-result button{color:#88466f}#exploreView.memo243-path .memo243-result>button:first-child{font-weight:700;background:#f5e5ef}#exploreView.memo243-path .memo243-result .muted{margin:8px 0}
+#exploreView.memo243-path .explore-controls{display:none!important}#exploreView.memo243-path #exploreSidebarTree{display:grid;gap:6px}#exploreView.memo243-path .memo243-result{border:1px solid #d6a9c6;border-radius:12px;padding:12px;margin-bottom:8px;background:#fff}#exploreView.memo243-path .memo243-result button{color:#88466f}#exploreView.memo243-path .memo243-result .muted{margin:8px 0}
 </style><style id="memo245">#memo245-relations{margin-top:16px}#memo245-relations .memo245-options{max-height:230px;overflow:auto;background:white;border:1px solid #d6a9c6;border-radius:8px;padding:8px;margin-top:8px}#memo245-relations .memo245-options label{display:flex;align-items:center;gap:8px;padding:5px}#memo245-relations .memo245-options label[hidden]{display:none}#memo245-relations input[type=checkbox]{width:auto;accent-color:#88466f}.memo245-links a,.result-pathologie strong,.result-pathologie .result-dot{color:#88466f!important}</style><style id="memo247-explorer">
 #memoPathTabs #memo243-med{border-color:#b8d2c2;color:#34684e}#memoPathTabs #memo243-med[aria-selected=true]{background:#e0eee5;color:#245b43}
 #exploreView.memo243-path .memo-explorer-split{display:grid!important;grid-template-columns:minmax(190px,29%) minmax(0,1fr);gap:24px;align-items:start;margin-top:24px}
 #exploreView.memo243-path .memo-explorer-results{display:block!important;min-width:0}#exploreView.memo243-path .memo-explorer-sidebar>h3,#exploreView.memo243-path .memo-explorer-results>h3{display:block!important;color:#88466f;margin:0 0 14px;font-size:1rem}
-#exploreView.memo243-path #exploreSidebarTree .memo247-category{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f2e7ee;border:0;border-radius:9px;padding:11px 12px;font-weight:650;box-shadow:none}#exploreView.memo243-path #exploreSidebarTree .memo247-category:after{content:'›';font-size:1.2em}#exploreView.memo243-path #exploreSidebarTree .memo247-category[aria-pressed=true]{background:#e9cfe0}
-#exploreView.memo243-path #exploreCards{display:grid;gap:8px;border:1px solid #ded5dc;border-radius:12px;padding:10px;background:var(--card,#fafcfb)}#exploreView.memo243-path .memo243-result{margin:0;border-color:#e4d7e0;padding:10px 12px}#exploreView.memo243-path .memo243-result>.memo247-path-name{background:transparent;border:0;padding:3px 0;font-weight:700;box-shadow:none;text-align:left}#exploreView.memo243-path .memo247-path-name:hover{text-decoration:underline}#exploreView.memo243-path .memo243-result .muted{margin:5px 0;font-size:.85rem}
+
+#exploreView.memo243-path #exploreCards{display:grid;gap:8px;border:0;padding:0;background:transparent;box-shadow:none}#exploreView.memo243-path .memo243-result{margin:0;border-color:#e4d7e0;padding:10px 12px}#exploreView.memo243-path .memo243-result>.memo247-path-name{background:transparent;border:0;padding:3px 0;font-weight:700;box-shadow:none;text-align:left}#exploreView.memo243-path .memo247-path-name:hover{text-decoration:underline}#exploreView.memo243-path .memo243-result .muted{margin:5px 0;font-size:.85rem}
 @media(max-width:650px){#exploreView.memo243-path .memo-explorer-split{grid-template-columns:minmax(0,1fr);gap:16px}}
+
+#exploreView.memo243-path .memo247-path-directory{display:block}
+#exploreView.memo243-path .memo247-path-directory nav button{background:#f2e7ee;color:#88466f;font-size:.95rem!important}
+#exploreView.memo243-path .memo247-path-directory nav button[aria-pressed=true]{background:#e9cfe0}
+#exploreView.memo243-path .memo243-result>.memo247-path-name{background:transparent!important;box-shadow:none!important;border:0;display:block;width:100%;text-align:left}
+#exploreView.memo243-path .memo243-result{padding:10px 12px}
 </style></body></html>
 
