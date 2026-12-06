@@ -4572,6 +4572,8 @@ function memo243Criteria(value){
 function memo243Matches(criteria,text){const c=memo243Criteria(text);return criteria.doses.every(a=>c.doses.some(b=>a.every((v,i)=>v===b[i])))&&criteria.forms.every(f=>c.forms.includes(f));}
 function memo243Label(m,p=null){return p?[p.dosage||m.dosage,p.form||m.form,p.name].filter(Boolean).join(' '):[m.dosage||ingredientTitleDose(m),m.form,...medicationForms(m)].filter(Boolean).join(' ');}
 
+function memo243FieldText(p){return [p.showSplit===true?"fractionnement":"",p.showCrush===true?"ecrasement":""].join(" ");}
+function memo243JoinLabel(name,dose,form){const n=norm(name);return [name,dose&&!(memo243Criteria(dose).explicit?memo243Matches(memo243Criteria(dose),name):n.includes(norm(dose)))?dose:""].filter(Boolean).join(" ")+(form&&!n.includes(norm(form))?" — "+form:"");}
 function getSearchMatches(queryOverride=null){
  const q=memo252Norm(queryOverride===null?$("search").value.trim():queryOverride);
  const criteria=memo243Criteria(q);
@@ -4585,13 +4587,13 @@ function getSearchMatches(queryOverride=null){
  publicList.filter(m=>!isVariantFiche(m)).forEach(m=>{
   const base=norm([displayMedName(m),m.name,m.dosage,m.dci,m.parent_dci,m.category,m.aliases,...(isMolecule(m)?(m.sections||[]).flatMap(sec=>sec.princepsNames||[]):[]),...indicationTags(m),...explorerClasses(m),...medicationForms(m),...(isGroup(m)?["fiche groupe","groupe therapeutique","famille de medicaments"]:[])].join(" "));
   const presentations=specialtyItems(m);
-  const presText=x=>norm([x.name,x.p.dosage,x.p.lab,x.p.lab?"laboratoire":"",x.p.form,x.p.cip,...cipConditionnements(x.p).flatMap(c=>[c.cip,c.pack]),cipConditionnements(x.p).length?"cip":"",x.p.cis,x.p.cis?"cis":"",x.p.description,x.p.marking].join(" "));
+  const presText=x=>norm([x.name,x.p.dosage,x.p.lab,x.p.lab?"laboratoire":"",x.p.form,x.p.cip,...cipConditionnements(x.p).flatMap(c=>[c.cip,c.pack]),cipConditionnements(x.p).length?"cip":"",x.p.cis,x.p.cis?"cis":"",x.p.description,x.p.marking,memo243FieldText(x.p)].join(" "));
   const sections=(m.sections||[]).filter(x=>x.enabled!==false);
   const secText=norm(sections.map(x=>x.id+" "+x.title+" "+x.content).join(" "));
   // V110 : les dosages et rubriques des fiches enfants doivent aussi être indexés
   // sur la fiche molécule mère, même si la recherche comporte une abréviation.
   const childEntries=memoPresentationOwner(m)?moleculeChildren(m):[];
-  const childText=norm(childEntries.map(c=>[c.name,c.dosage,c.form,...specialtyItems(c).map(x=>x.name),ingredientTitleDose(c),...medicationForms(c),...(c.sections||[]).map(sec=>sec.id+" "+sec.title+" "+sec.content)].join(" ")).join(" "));
+  const childText=norm(childEntries.map(c=>[c.name,c.dosage,c.form,...specialtyItems(c).map(x=>x.name+" "+memo243FieldText(x.p)),ingredientTitleDose(c),...medicationForms(c),...(c.sections||[]).map(sec=>sec.id+" "+sec.title+" "+sec.content)].join(" ")).join(" "));
   const combined=norm([base,...presentations.map(presText),secText,childText].join(" "));
   if(criteria.explicit&&!presentations.some(x=>memo243Matches(criteria,memo243Label(m,x.p)))&&!childEntries.some(c=>memo243Matches(criteria,memo243Label(c)))&&!memo243Matches(criteria,memo243Label(m)))return;
   if(!tokens.length&&!criteria.explicit){found.push({med:m,section:null,presentation:null});return}
@@ -4645,7 +4647,7 @@ function getSearchMatches(queryOverride=null){
    ...(variant.sections||[]).filter(x=>x.enabled!==false).map(x=>[x.id,x.title,x.content].join(" ")),
    ...specialtyItems(variant).map(x=>[x.name,x.p.cip,x.p.lab,x.p.form,
      x.p.description,x.p.excipients,x.p.reconstitution,x.p.conservationAfterReconstitution,
-     "aspect excipients préparation conservation"].join(" "))]
+     "aspect excipients préparation conservation",memo243FieldText(x.p)].join(" "))]
    .join(" "));
   if((tokens.length||criteria.explicit)&&(!criteria.explicit||memo243Matches(criteria,memo243Label(variant)))&&tokens.every(t=>memoSearchTokenMatch(searchable,t))){
    const rubricWords=tokens.filter(t=>["aspect","excipients","reconstitution","conservation","fractionnement","ecrasement","écrasement"].some(label=>norm(label).includes(t)));
@@ -4854,7 +4856,7 @@ function previewSearchResult(item){
  const childPreviewHtml=selectedChild?(()=>{
   const form=String(selectedChild.form||medicationForms(selectedChild)[0]||'').trim();
   const dose=String(selectedChild.dosage||ingredientTitleDose(selectedChild)||'').trim();
-  const banner=`<div class="memo-selected-presentation"><span class="memo-selected-caption">PRÉSENTATION SÉLECTIONNÉE</span><button type="button" class="memo-preview-selected-link" data-open-selected-dosage="${esc(selectedChild.id)}" title="Ouvrir cette présentation dans la fiche molécule">${esc([displayMedName(m),dose].filter(Boolean).join(' '))}${form?' — '+esc(form):''}</button>${ficheDateLabel(selectedChild)}</div>`;
+  const banner=`<div class="memo-selected-presentation"><span class="memo-selected-caption">PRÉSENTATION SÉLECTIONNÉE</span><button type="button" class="memo-preview-selected-link" data-open-selected-dosage="${esc(selectedChild.id)}" title="Ouvrir cette présentation dans la fiche molécule">${esc(memo243JoinLabel(displayMedName(m),dose,form))}</button>${ficheDateLabel(selectedChild)}</div>`;
   const opts=memoV44Options(selectedChild),chosen=memoV44Chosen(selectedChild)||opts[0];
   const presentation=targeted?'':`<div class="memo-v109-commercial"><div class="memo-v109-choice"><select data-v109-choice aria-label="Choisir la présentation commerciale">${opts.map(o=>`<option value="${esc(o.key)}" ${o.key===chosen?.key?'selected':''}>${esc(presentationLabel(o.p,selectedChild,Number(o.key.split(':')[0])))}</option>`).join('')}</select>${memoV102CommercialStorageBadges(chosen?.p)}</div><div class="memo-v109-commercial-content">${chosen?presentationInfo(chosen.p,selectedChild):''}</div></div>`;
   // Une rubrique recherchée peut appartenir à la fiche molécule mère,
@@ -4864,7 +4866,7 @@ function previewSearchResult(item){
   const contentOwner=targeted&&!childMatch&&targetSection?m:selectedChild;
   return `${banner}${presentation}${content.length?`<div class="memo-v109-dose-rubrics">${sectionList(content,m,contentOwner===m?null:selectedChild)}</div>`:''}`;
  })():'';
- const previewBodyHtml=isSpecialiteFiche(m)?`${previewGeneralHtml}${previewSpecialtyHtml}`:isMolecule(m)?selectedChild?childPreviewHtml:`${previewPriorityHtml}${previewGeneralHtml}`:validSections.map(x=>rubric(x,m)).join('');
+ const previewBodyHtml=isSpecialiteFiche(m)?selectedChild?childPreviewHtml:`${previewGeneralHtml}${previewSpecialtyHtml}`:isMolecule(m)?selectedChild?childPreviewHtml:`${previewPriorityHtml}${previewGeneralHtml}`:validSections.map(x=>rubric(x,m)).join('');
 
  const foundFooter=""; // V79 : supprimer le renvoi redondant et son encadré.
  $('searchPreview').innerHTML=`<div class="search-preview-sheet"><div class="search-preview-header">${headerHtml}</div>${memoRegHtml(m,selectedChild)}${previewBodyHtml}${foundFooter}</div>`;
@@ -4887,8 +4889,8 @@ function previewSearchResult(item){
    excipients:".memo-v125-excipients, .presentation-v33-excipients",
    reconstitution:".memo-reconstitution-public",
    conservation:".memo-reconstitution-public",
-   fractionnement:".memo-v125-fractionnement",
-   ecrasement:".memo-v125-ecrasement"
+   fractionnement:".memo-v125-fractionnement, .memo-v126-split",
+   ecrasement:".memo-v125-ecrasement, .memo-v126-crush"
   };
   const field=preview.querySelector(selectors[requestedField]||"");
   if(field){
@@ -4988,9 +4990,10 @@ function memoHomeCommercialMatch(m,query,forcedChild=null){
  return candidates.sort((a,b)=>b.score-a.score)[0]||null;
 }
 function memoSearchResultVariant(m,query){
- if(!isMolecule(m))return null;
+ if(!memoPresentationOwner(m))return null;
  const criteria=memo243Criteria(query);
  if(criteria.explicit){const matches=moleculeChildren(m).filter(c=>memo243Matches(criteria,memo243Label(c)));return matches.length===1?matches[0]:null;}
+ if(!isMolecule(m))return null;
  const tokens=norm(query).split(/\s+/).filter(Boolean);
  const doseTokens=tokens.filter(t=>/^\d/.test(t));
  if(!doseTokens.length)return null;
@@ -5028,7 +5031,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'254.2.3',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'254.2.3.1',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
@@ -5047,11 +5050,11 @@ function renderResults(){
   const isPresentation=!!p;
   const group=isGroup(m);
   const kind=isPathologyFiche(m)?"pathologie":matchingVariant?"dose":isPresentation?"presentation":group?"group":isMolecule(m)?"molecule":isSpecialiteFiche(m)?"specialite":"fiche";
-  const variantParent=isVariantFiche(m)?publicMeds().find(x=>isMolecule(x)&&String(x.id)===String(moleculeParentId(m))):null;
-  const name=isVariantFiche(m)?[displayMedName(variantParent||m),m.dosage].filter(Boolean).join(" ")+(m.form?" — "+m.form:""):matchingVariant?(()=>{
+  const variantParent=isVariantFiche(m)?publicMeds().find(x=>memoPresentationOwner(x)&&String(x.id)===String(moleculeParentId(m))):null;
+  const name=isVariantFiche(m)?memo243JoinLabel(displayMedName(variantParent||m),m.dosage,m.form):matchingVariant?(()=>{
    const dose=String(matchingVariant.dosage||ingredientTitleDose(matchingVariant)||'').trim();
    const form=String(matchingVariant.form||medicationForms(matchingVariant)[0]||'').trim();
-   return [displayMedName(m),dose].filter(Boolean).join(' ')+(form?' — '+form:'');
+   return memo243JoinLabel(displayMedName(m),dose,form);
   })():searchResultLabel(item);
   const lab=p?.presentationKind==="generic"&&p.lab&&!norm(name).includes(norm(p.lab))?p.lab:"";
   const presName=String(p?.name||m.name||"").trim();
@@ -5104,7 +5107,7 @@ function renderResults(){
     if(currentView!=="home"||openedSearchFiche||editorId||!$('search').value.trim())return;
     const id=el.dataset.previewId||el.dataset.id,section=el.dataset.section||'',pres=el.dataset.presentation===''?null:Number(el.dataset.presentation);
     const item=found.find(x=>String(x.med.id)===String(id)&&((el.dataset.id!==id)||((x.section?.id||'')===section))&&x.presentation===pres);
-    if(item)previewSearchResult(item);
+    if(item){const variant=el.dataset.id!==id?publicMeds().find(x=>String(x.id)===el.dataset.id):null;previewSearchResult(variant?{med:variant,section:item.section,presentation:null}:item);}
    };
    el.onclick=choose;
    el.ondblclick=()=>openMedication(el.dataset.id,el.dataset.presentation===""?null:Number(el.dataset.presentation),el.dataset.section||null);
