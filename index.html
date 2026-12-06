@@ -2530,7 +2530,13 @@ header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:no
 html[data-memo-theme="dark"] #searchWorkspace #searchSuggestions .result-pathologie,html[data-memo-theme="dark"] #headerSearchSlot .search-suggestions .result-pathologie{--hit-ink:#e8b6d6;--hit-line:#b77da4;--hit-rgb:72,43,64}
 #searchPreview .memo246-path .memo-v74-rubric{margin-bottom:10px}
 </style>
-</head>
+<style>
+body:has(#detail .memo255-nav) #detail .memo255-inactive, body:has(#detail .memo255-nav) #memo-combined-sources-slot.memo255-inactive{display:none!important}
+.memo255-nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 12px;padding:8px;background:#f1f7f5;border:1px solid #d5e5df;border-radius:12px}
+.memo255-nav button{flex:1 1 145px;background:#fff;color:#286e64;border:1px solid #d5e5df;border-radius:8px;padding:10px;font-weight:600;cursor:pointer}
+.memo255-nav button[aria-pressed=true]{background:#dcece6;border-color:#82b5a5;color:#20584d}
+.memo255-safety{margin:12px 0}.memo255-nav~.memo-v92-specialty-general>summary,.memo255-nav~.memo-v92-specialty-presentations>summary{display:none}
+</style></head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -5059,7 +5065,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'254.2.5',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.0',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
@@ -5539,7 +5545,26 @@ function memo249Preview(m){
   document.body.append(dialog);dialog.showModal();
  }catch(err){restore();console.error(err);toast('Prévisualisation impossible : '+(err.message||err));}
 }
+function memo255SpecialtyNav(m,targetSectionId,targetPresentationIndex,targetDosageId){
+ const root=$('detail'), general=root.querySelector('#molecule-general'), pres=root.querySelector(':scope > #molecule-presentations, :scope > #presentations-details'), sources=$('memo-combined-sources-slot');
+ if(!general)return;
+ const safety=document.createElement('div'); safety.className='memo255-safety';
+ for(const rubric of general.querySelectorAll('.memo-v74-rubric')){
+  const section=rubric.querySelector('.section');
+  if(section&&/^(section-)(securite|interactions|contre-indications|precautions|effets-indesirables|grossesse|allaitement)$/.test(section.id))safety.append(rubric);
+ }
+ general.after(safety);
+ if(!safety.children.length)safety.textContent='Aucune rubrique de sécurité renseignée dans cette fiche.';
+ const nav=document.createElement('nav');nav.className='memo255-nav';nav.setAttribute('aria-label','Navigation de la fiche spécialité');
+ general.before(nav);
+ const panels=[['general','Informations générales',general],['presentations','Présentations',pres],['safety','Sécurité & interactions',safety],['sources','Sources & références',sources]].filter(x=>x[2]);
+ function activate(key){for(const [id,label,node] of panels){node.classList.toggle('memo255-inactive',id!==key);if(id===key&&node.tagName==='DETAILS')node.open=true;nav.querySelector('[data-memo255="'+id+'"]').setAttribute('aria-pressed',String(id===key));}}
+ for(const [id,label] of panels){const b=document.createElement('button');b.type='button';b.dataset.memo255=id;b.textContent=label;b.onclick=()=>activate(id);nav.append(b);}
+ const target=targetSectionId?root.querySelector('#section-'+CSS.escape(targetSectionId)):null;
+ activate(target&&safety.contains(target)?'safety':(target&&pres?.contains(target)||targetDosageId||targetPresentationIndex!==null)&&pres?'presentations':'general');
+}
 function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDosageId=null,previewModel=null){
+ $("memo-combined-sources-slot")?.classList.remove("memo255-inactive");
  // Capture uniquement la variante de la fiche actuellement visible.
  const currentDoseButton=document.querySelector('#detail .molecule-dose-strip [data-molecule-dose][aria-selected="true"]');
  const currentMoleculeId=document.querySelector('#detail')?.dataset.memoRenderedMoleculeId;
@@ -5733,6 +5758,7 @@ function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDo
   };
  });
  if(targetPresentationIndex!==null&&!targetSectionId&&!isSpecialiteFiche(m)){const details=$("presentations-details");if(details){details.open=true;const choice=$("presentation-choice");if(choice&&m.presentations?.[targetPresentationIndex]){memoSetViewChoice(m.id,{presentation:targetPresentationIndex});choice.value=String(targetPresentationIndex);$("presentation-info").innerHTML=presentationInfo(m.presentations[targetPresentationIndex],m);memoWireBadgeClicks($("presentation-info"))}requestAnimationFrame(()=>details.scrollIntoView({behavior:"smooth",block:"start"}))}}
+ if(isSpecialiteFiche(m))memo255SpecialtyNav(m,targetSectionId,targetPresentationIndex,targetDosageId);
  if(targetDosageId&&!targetSectionId){
   memoJumpVariantPresentations(m.id);
  }
