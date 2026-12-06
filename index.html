@@ -2524,7 +2524,13 @@ header .brand h1{white-space:nowrap;overflow-wrap:normal!important;word-break:no
 #editor .editor-top-actions button:focus-visible,#editor #memo-editor-save-bottom:focus-visible{outline:2px solid #64947b;outline-offset:2px}
 #editor .editor-top-actions{gap:var(--m-space-8, 8px);flex-wrap:wrap}
 </style><style> #editor .memo251-box{background:#f1f6f2;border:1px solid #cbded0;border-radius:var(--m-radius-12, 12px);padding:14px;min-width:0} #editor .memo251-box h3{margin:0 0 12px;color:#315c46;font-size:16px} #editor .memo251-box label{color:#315c46} #editor .memo251-box>div+div{margin-top:12px} #editor .memo251-checks{font-size:13px;line-height:1.6} #editor .memo251-ok{color:#28644d} #editor .memo251-pending{color:#786b59} #editor .memo251-checks p{margin:8px 0 0} #editor .admin-meta:has(.memo251-box){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--m-space-12, 12px);margin-top:12px!important} </style>
-<style>#memo254HomeSwitch[hidden],#memo254Scope[hidden]{display:none!important}#memo254Scope{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;margin:4px 8px;white-space:nowrap}#memo254HomeSwitch{font-size:.8rem;white-space:nowrap;margin:4px 8px}</style><style id="memo252">.memo252-result-icon{display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:16px;height:16px;background:none!important}.memo252-result-icon svg{width:16px;height:16px;stroke:currentColor}</style><style id="memo254-style">#memo254Panel[hidden]{display:none!important}#memo254Panel{margin:8px 0;color:#315c46}#memo254Panel .memo254-body{padding:12px;border:1px solid #cdded2;border-radius:10px;background:#f0f5f1;margin-top:8px}#memo254Panel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font-size:12px}#memo254Panel textarea{display:block;width:100%;box-sizing:border-box}#memo254Panel .memo254-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}</style></head>
+<style>#memo254HomeSwitch[hidden],#memo254Scope[hidden]{display:none!important}#memo254Scope{display:inline-flex;align-items:center;gap:4px;font-size:.75rem;margin:4px 8px;white-space:nowrap}#memo254HomeSwitch{font-size:.8rem;white-space:nowrap;margin:4px 8px}</style><style id="memo252">.memo252-result-icon{display:inline-flex!important;align-items:center;justify-content:center;flex:none;width:16px;height:16px;background:none!important}.memo252-result-icon svg{width:16px;height:16px;stroke:currentColor}</style><style id="memo254-style">#memo254Panel[hidden]{display:none!important}#memo254Panel{margin:8px 0;color:#315c46}#memo254Panel .memo254-body{padding:12px;border:1px solid #cdded2;border-radius:10px;background:#f0f5f1;margin-top:8px}#memo254Panel pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;font-size:12px}#memo254Panel textarea{display:block;width:100%;box-sizing:border-box}#memo254Panel .memo254-actions{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}</style><style id="memo254-path-search-style">
+#searchWorkspace #searchSuggestions .result-pathologie,.header-search-active #headerSearchSlot .search-suggestions .result-pathologie{--hit-ink:#88466f;--hit-line:#d6a9c6;--hit-rgb:245,229,239;border-left:3px solid #d6a9c6!important;background:linear-gradient(90deg,rgba(214,169,198,.25),transparent 85%)!important}
+#searchWorkspace #searchSuggestions .result-pathologie strong,.header-search-active #headerSearchSlot .search-suggestions .result-pathologie strong{color:var(--hit-ink)!important}
+html[data-memo-theme="dark"] #searchWorkspace #searchSuggestions .result-pathologie,html[data-memo-theme="dark"] #headerSearchSlot .search-suggestions .result-pathologie{--hit-ink:#e8b6d6;--hit-line:#b77da4;--hit-rgb:72,43,64}
+#searchPreview .memo246-path .memo-v74-rubric{margin-bottom:10px}
+</style>
+</head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -4537,7 +4543,16 @@ function searchAliasNames(value){
  return [...new Set(arrayOrSingleton(value).filter(x=>typeof x==='string').flatMap(x=>[x,...splitCommaList(x)]).filter(x=>x.trim()))];
 }
 function searchQueryTokens(value){return memo252Norm(value).split(' ').filter(Boolean);}
-function memo252PathMatch(m,q){const hay=memo252Norm([m.name,m.aliases,m.category].join(' '));return searchQueryTokens(q).every(t=>hay.includes(t));}
+function memo254PathSearch(m,q){
+ const tokens=searchQueryTokens(q),hay=memo252Norm([m.name,m.aliases,m.category].join(' '));
+ const remaining=tokens.filter(t=>!hay.includes(t));
+ if(!remaining.length)return {matched:true,section:null};
+ if(remaining.length===tokens.length)return {matched:false,section:null};
+ const aliases={'path-comprendre':'definition physiologie etiologie causes risques','path-reconnaitre':'signes symptomes diagnostic complications','path-traitement':'traitement therapeutique prise en charge','path-suivi':'prevention suivi','alerte-delivrance':'alertes orientation urgence','conseils-comptoir':'conseils officine comptoir','coup-oeil':'resume essentiel'};
+ const section=prepareFicheRenderSections(m,{pathology:true}).sections.filter(x=>!isDocumentationSection(x)).find(x=>remaining.every(t=>memo252Norm([x.title,aliases[x.id]||''].join(' ')).includes(t)));
+ return {matched:!!section,section:section||null};
+}
+function memo252PathMatch(m,q){return memo254PathSearch(m,q).matched;}
 // Direct identity is distinct from associated identity, including in compound queries.
 function memo254IdentityMatch(value,q){
  const n=memo252Norm(value||''); const query=memo252Norm(q||'');
@@ -4671,7 +4686,7 @@ function getSearchMatches(queryOverride=null){
   const group=mergedSpecialties.get(key);
   if(item.presentation!==null&&!group.mergedPresentationIndexes.includes(item.presentation))group.mergedPresentationIndexes.push(item.presentation);
  }
- if(tokens.length)for(const m of meds.filter(x=>isPathologyFiche(x)&&memo245Visible(x))){if(memo252PathMatch(m,q))mergedFound.push({med:m,section:null,presentation:null});}
+ if(tokens.length)for(const m of meds.filter(x=>isPathologyFiche(x)&&memo245Visible(x))){const hit=memo254PathSearch(m,q);if(hit.matched)mergedFound.push({med:m,section:hit.section,presentation:null});}
  const uniqueGroups=new Set();
  // Cache limité à cette requête : aucune identité périmée après édition.
  const identityScores=new Map();
@@ -4777,7 +4792,16 @@ function renderMedicationPriorityCard(sec,cls,target=null){
 function previewSearchResult(item){
  if(!item)return;
  previewSearchKey=searchPreviewKey(item);
- if(isPathologyFiche(item.med)){const m=item.med;$('searchPreview').innerHTML=`<div class="search-preview-sheet"><div class="group-kicker" style="color:#88466f">Fiche pathologie</div><h2><button type="button" class="search-preview-title-link" style="color:#88466f">${esc(m.name)}</button></h2><p>${esc(m.category||'')}</p><p>${esc(m.aliases||'')}</p>${(m.sections||[]).filter(s=>s.id==='coup-oeil'&&s.enabled!==false&&String(s.content||'').trim()).map(s=>renderPrioritySection(s)).join('')}</div>`;$('searchPreview').querySelector('button').onclick=()=>openMedication(m.id);return;}
+ if(isPathologyFiche(item.med)){
+ const m=item.med,{sections,alert,glance,advice,remaining}=prepareFicheRenderSections(m,{pathology:true});
+ const target=sections.find(x=>x.id===item.section?.id&&!isDocumentationSection(x));
+ const priority=(x)=>memo246Priority(x,x.id==='alerte-delivrance'?'priority-card priority-alert':x.id==='coup-oeil'?'group-glance':'priority-card priority-advice');
+ const body=target?([alert,glance,advice].includes(target)?priority(target):memo246Rubric(target,null,true)):[alert,glance,advice].filter(Boolean).map(priority).join('')+remaining.filter(x=>!isDocumentationSection(x)).map(x=>memo246Rubric(x,null,true)).join('');
+ $('searchPreview').innerHTML=`<div class="search-preview-sheet memo246-path"><nav class="fiche-breadcrumb"><span>Pathologies</span> › ${esc(m.category||'')}</nav><div class="detailtop"><div><div class="group-kicker">Fiche pathologie</div><div class="memo-v190-title-row"><h2><button type="button" class="search-preview-title-link" style="color:inherit">${esc(m.name)}</button></h2>${m.aliases?`<span class="memo-v190-related">| ${esc(m.aliases)}</span>`:''}</div><div class="tags">${m.category?`<span class="tag memo246-category">${esc(m.category)}</span>`:''}</div></div></div>${body||'<p class="muted">Aucune rubrique renseignée.</p>'}</div>`;
+ $('searchPreview').querySelector('.search-preview-title-link').onclick=()=>openMedication(m.id,null,target?.id||null);
+ if(memo254Allowed()&&memo254Enabled&&memo254Current)memo254Current.preview={name:m.name,type:'pathologie',targetSection:target?.id||null,targeted:!!target};
+ return;
+ }
  // Les variantes trouvées dans la recherche doivent être prévisualisées dans
  // leur fiche molécule, avec la variante exacte sélectionnée (V112).
  const visible=publicMeds();
@@ -5031,7 +5055,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'254.2.3.1',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'254.2.4',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
@@ -5077,7 +5101,7 @@ function renderResults(){
     <span class="memo-search-princeps-label">${princepsMatches.map(pr=>esc(pr)).join(', ')}</span>
     <strong class="memo-search-princeps-target"><span class="result-dot memo-search-princeps-turn" aria-hidden="true">↳</span><span class="memo-search-molecule-name">${esc(displayMedName(m))}</span></strong>
    </div>`:'';
-  const sectionDetail=sec&&isContentFicheType(m)&&!isPresentation?`<div class="result-section-direct"><span class="result-section-title">↳ ${esc(sec.title)}</span></div>`:"";
+  const sectionDetail=sec&&(isContentFicheType(m)||isPathologyFiche(m))&&!isPresentation?`<div class="result-section-direct"><span class="result-section-title">↳ ${esc(sec.title)}</span></div>`:"";
   // Aperçu compact en texte brut : aucun tableau imbriqué ni barre de défilement.
   // Dans la recherche compacte de la bannière, seul le premier résultat
   // affiche le contenu de la rubrique vers laquelle il redirige.
