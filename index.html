@@ -2967,7 +2967,7 @@ async function loadCloudMeds(){
  if(currentView==="exc")memoRenderExcipientPage();
  dashRender();
  const requestedId=new URLSearchParams(window.location.search).get("fiche");
- selectedId=meds.find(m=>m.id===requestedId&&!isSourcesRecord(m))?.id||meds.find(m=>!isSourcesRecord(m))?.id||null;
+ selectedId=requestedId?(meds.find(m=>m.id===requestedId&&memo256CanConsult(m))?.id||null):(meds.find(m=>memo256CanConsult(m))?.id||null);
  if(requestedId)openedSearchFiche=true;
  if(wasEditing&&memo241Drafts.has(editorId)){renderFilters();renderResults();renderEditor(editorId);return;}
  if(!restoreLocalDraft()){
@@ -3406,6 +3406,8 @@ function memo256PublicMedsCore(){
   return dosageRecord&&publishedMoleculeIds.has(parentId);
  });
 }
+// V256.1.5 : même périmètre de consultation pour les liens et les résultats.
+function memo256CanConsult(m){return !!m&&(isPathologyFiche(m)?memo245Visible(m):publicMeds().includes(m));}
 function specialtyItems(m){
  return (m.presentations||[]).map((p,i)=>({p,i,name:(p.name||m.name||"").trim()})).filter(x=>x.name);
 }
@@ -3419,12 +3421,15 @@ function ficheNavigationUrl(id,presentationIndex=null,sectionId=null,variantId=n
 }
 function openMedication(id,presentationIndex=null,sectionId=null){
  const requested=meds.find(x=>String(x.id)===String(id));
+ if(!memo256CanConsult(requested))return;
  const searchRoot=requested&&isVariantFiche(requested)?meds.find(x=>String(x.id)===String(moleculeParentId(requested))):requested;
  const commercial=currentView==='home'&&!openedSearchFiche&&!editorId&&$('search').value.trim()?memoHomeCommercialMatch(searchRoot||{},$('search').value,requested&&isVariantFiche(requested)?requested:null):null;
  if(commercial){memoSetViewChoice(commercial.child.id,{presentation:commercial.option.key});id=commercial.child.id;}
  const actualRequested=meds.find(x=>String(x.id)===String(id));
+ if(!memo256CanConsult(actualRequested))return;
  const variantTarget=actualRequested&&isVariantFiche(actualRequested)?actualRequested:null;
  const parentTarget=variantTarget?meds.find(x=>String(x.id)===String(moleculeParentId(variantTarget))&&memoPresentationOwner(x)):null;
+ if(parentTarget&&!memo256CanConsult(parentTarget))return;
  if(parentTarget){
   id=parentTarget.id;/* conserver la présentation et la rubrique de la variante */
   // Le clic sur une variante est une nouvelle sélection, et non une restauration d'onglet.
@@ -5240,7 +5245,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.4.10',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.5',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
@@ -5812,6 +5817,7 @@ function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDo
  const m=previewModel||meds.find(x=>x.id===selectedId);
  if(m)$("detail").style.setProperty("--memo357-ink",memo357Ink(m));
  $("detail").classList.remove("hidden");$("editor").classList.add("hidden");
+ if(!previewModel&&m&&!memo256CanConsult(m)){$("detail").textContent="Fiche non disponible.";return;}
  if(!m){$("detail").innerHTML='<div class="empty">Aucune fiche ne correspond à cette recherche.</div>';return}
  if(isPathologyFiche(m)){if(!admin&&!m.published){$("detail").textContent="Fiche non disponible.";return;}memo242Preview(m,true,targetSectionId);return;}
  $("detail").dataset.memoRenderedMoleculeId=String(m.id);
@@ -5822,7 +5828,7 @@ function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDo
  const documentationSections=remainingSections.filter(isDocumentationSection);
  const ficheParentNode=ficheParent(m);
  const moleculeDosages=memoPresentationOwner(m)?(previewModel&&Array.isArray(m._variantDrafts)?m._variantDrafts:moleculeChildren(m)):[];
- const parent=meds.find(g=>g.id===parentGroupId(m)&&isGroup(g)&&(admin||g.published));
+ const parent=meds.find(g=>g.id===parentGroupId(m)&&isGroup(g)&&memo256CanConsult(g));
  const relatedVisible=publicMeds();
  const descendants=isGroup(m)?groupDescendantIds(m.id,relatedVisible):new Set();
  const allRelated=isGroup(m)?relatedVisible.filter(x=>x.id!==m.id&&descendants.has(String(parentGroupId(x)))):[];
