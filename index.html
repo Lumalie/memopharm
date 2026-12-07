@@ -4869,7 +4869,7 @@ function memo256ContextPreview(item){
  const p=d.presentation===null?null:m.presentations?.[d.presentation];
  const source=[...publicMeds(),...meds.filter(x=>isPathologyFiche(x)&&memo245Visible(x))].find(x=>String(x.id)===String(d.sourceId));
  const preview=$('searchPreview');preview.style.setProperty('--memo357-ink',memo357Ink(m));
- preview.innerHTML=`<div class="search-preview-sheet"><div class="detailtop"><div><div class="group-kicker">${esc(medicationFicheLabel(m))}</div><h2><button class="search-preview-title-link" type="button">${esc(displayMedName(m))}</button></h2>${p?`<div class="memo-selected-presentation">${esc(presentationLabel(p,m,d.presentation))}</div>`:''}</div></div><section class="section memo-search-target-rubric" data-dynamic-context><h3>${esc(d.title)}</h3>${source&&source.id!==m.id?`<p class="muted">Source : ${esc(source.name)}</p>`:''}<div style="white-space:pre-wrap">${esc(d.body)}</div></section></div>`;
+ preview.innerHTML=`<div class="search-preview-sheet"><div class="detailtop"><div><div class="group-kicker">${esc(medicationFicheLabel(m))}</div><h2><button class="search-preview-title-link" type="button">${esc(displayMedName(m))}</button></h2>${p?`<div class="memo-selected-presentation">${esc(presentationLabel(p,m,d.presentation))}</div>`:''}</div></div><section class="section memo-search-target-rubric" data-dynamic-context><h3>${esc(d.title)}</h3>${source&&source.id!==m.id?`<p class="muted">Source : ${esc(source.name)}</p>`:''}<div class="memo-dynamic-rich">${current.html||esc(current.body)}</div></section></div>`;
  preview.querySelector('.search-preview-title-link').onclick=()=>openMedication(m.id,d.presentation,d.sectionId);
  return true;
 }
@@ -5133,27 +5133,28 @@ function memo254Reset(){memo254Enabled=false;memo254Reports=[];memo254Current=nu
 function memo256DocumentIndex(m){
  if(!m||!(publicMeds().includes(m)||(isPathologyFiche(m)&&memo245Visible(m))))return [];
  const entries=[];
- const add=(kind,title,body,sectionId,presentation,sourceId)=>{
+ const add=(kind,title,body,sectionId,presentation,sourceId,html)=>{
   title=String(title||'').trim();body=String(body||'').trim();if(!title||!body)return;
-  entries.push({kind,title,body,sectionId,presentation,sourceId:sourceId||m.id,normalizedTitle:memo252Norm(title),normalizedBody:memo252Norm(body)});
+  entries.push({kind,title,body,html,sectionId,presentation,sourceId:sourceId||m.id,normalizedTitle:memo252Norm(title),normalizedBody:memo252Norm(body)});
  };
  const parse=html=>{const t=document.createElement('template');t.innerHTML=html;return t.content;};
  for(const raw of m.sections||[]){
   if(raw.enabled===false)continue;const sec=resolveSharedSection(m,raw);if(sec.sharedError||!String(sec.content||'').trim())continue;
   const node=parse(renderSection(sec));const root=node.querySelector('section');if(!root)continue;
+  const richRoot=root.cloneNode(true);richRoot.querySelectorAll(':scope > h3,:scope > .shared-origin').forEach(e=>e.remove());
   root.querySelectorAll('h3,.shared-origin,svg,script,style').forEach(e=>e.remove());
-  add('section',sec.title,root.textContent,sec.id,null,sec.sharedSourceId);
+  add('section',sec.title,root.textContent,sec.id,null,sec.sharedSourceId,richRoot.innerHTML);
   for(const heading of root.querySelectorAll('h4,h5,h6,p > strong:only-child')){
    const block=heading.matches('strong')?heading.parentElement:heading; if(heading.matches('strong')&&block.textContent.trim()!==heading.textContent.trim())continue;
-   const parts=[];let next=block.nextElementSibling;while(next&&!next.matches('h4,h5,h6')&&!next.querySelector(':scope > strong:only-child')){parts.push(next.textContent);next=next.nextElementSibling;}
-   add('subsection',heading.textContent,parts.join(' '),sec.id,null,sec.sharedSourceId);
+   const parts=[],richParts=[];let next=block.nextElementSibling;while(next&&!next.matches('h4,h5,h6')&&!next.querySelector(':scope > strong:only-child')){parts.push(next.textContent);richParts.push(next.outerHTML);next=next.nextElementSibling;}
+   add('subsection',heading.textContent,parts.join(' '),sec.id,null,sec.sharedSourceId,richParts.join(''));
   }
  }
  for(const [i,p] of (m.presentations||[]).entries()){
   const node=parse(presentationInfo(p,m));
   for(const field of node.querySelectorAll('.memo-v125-field,.presentation-v33-fields > p,.memo-reconstitution-item')){
    const label=field.querySelector('.memo-v125-field-label,.memo-preparation-subtitle,strong');if(!label)continue;
-   const title=label.textContent.replace(/:\s*$/,'');label.remove();field.querySelectorAll('svg').forEach(e=>e.remove());add('field',title,field.textContent,null,i,m.id);
+   const title=label.textContent.replace(/:\s*$/,'');label.remove();const rich=field.innerHTML;field.querySelectorAll('svg').forEach(e=>e.remove());add('field',title,field.textContent,null,i,m.id,rich);
   }
  }
  return entries;
@@ -5181,7 +5182,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.4',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.4.1',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
