@@ -4617,7 +4617,7 @@ function memo243Criteria(value){
  const unit='(?:mcg|ug|mg|kg|g|ml|cl|l|ui|%)';
  const re=new RegExp('(?:^|[^\\d.,])([0-9]+(?:[.,][0-9]+)?)\\s*('+unit+')(?![a-z])(?:\\s*/\\s*(?:([0-9]+(?:[.,][0-9]+)?)\\s*)?('+unit+')(?![a-z]))?','g');
  const scale={mcg:['mass',1],ug:['mass',1],mg:['mass',1000],g:['mass',1000000],kg:['mass',1000000000],ml:['volume',1],cl:['volume',10],l:['volume',1000],ui:['ui',1],'%':['percent',1]};
- const doses=[]; const rest=text.replace(re,(_,n,u,d,v)=>{const a=scale[u],b=v?scale[v]:null;doses.push([a[0],Number(n.replace(',','.'))*a[1],b?b[0]:'',b?Number((d||'1').replace(',','.'))*b[1]:0]);return ' ';});
+ const doses=[]; const rest=text.replace(re,(_,n,u,d,v)=>{const a=scale[u],b=v?scale[v]:null;if(b&&d&&a[0]===b[0]&&a[0]==='mass'){doses.push([a[0],Number(n.replace(',','.'))*a[1],'',0],[b[0],Number(d.replace(',','.'))*b[1],'',0]);}else doses.push([a[0],Number(n.replace(',','.'))*a[1],b?b[0]:'',b?Number((d||'1').replace(',','.'))*b[1]:0]);return ' ';});
  const forms=[]; const patterns={comprime:/\b(?:comprimes?|cp|cpr)\b/g,gelule:/\b(?:gelules?|gel)\b/g,suspension:/\bsuspensions?\b/g,solution:/\bsolutions?\b/g,sirop:/\bsirops?\b/g,sachet:/\bsachets?\b/g,injectable:/\binjectables?\b/g,suppositoire:/\bsuppositoires?\b/g,creme:/\bcremes?\b/g,pommade:/\bpommades?\b/g};
  let remaining=rest;for(const [key,re] of Object.entries(patterns)){if(rest.match(re)){forms.push(key);remaining=remaining.replace(re,' ');}}
  return {doses,forms,remaining,explicit:!!(doses.length||forms.length)};
@@ -5189,7 +5189,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.4.2',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.4.3',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
