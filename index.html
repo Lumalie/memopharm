@@ -4959,8 +4959,8 @@ function previewSearchResult(item){
  memoLinkifyCips($('searchPreview'));
  // Les requêtes « molécule + dosage + rubrique » ciblent la rubrique de
  // présentation correspondante, sans déplacer le défilement de la page.
- const requestedField=queryTokens.find(t=>["aspect","excipients","reconstitution","conservation","fractionnement","ecrasement"].includes(t));
- if(requestedField&&selectedChild){
+ const requestedField=queryTokens.find(t=>["aspect","excipients","reconstitution","conservation","fractionnement","ecrasement","ouverture"].includes(t));
+ if(requestedField){
   const preview=$('searchPreview');
   const selectors={
    aspect:".memo-v125-field-aspect, .presentation-v33-aspect",
@@ -4968,9 +4968,10 @@ function previewSearchResult(item){
    reconstitution:".memo-reconstitution-public",
    conservation:".memo-reconstitution-public",
    fractionnement:".memo-v125-fractionnement, .memo-v126-split",
-   ecrasement:".memo-v125-ecrasement, .memo-v126-crush"
+   ecrasement:".memo-v125-ecrasement, .memo-v126-crush",
+   ouverture:".memo-v126-open"
   };
-  const field=preview.querySelector(selectors[requestedField]||"");
+  const field=preview.querySelector(selectors[requestedField]);
   if(field){
    field.classList.add("memo-search-target-rubric");
    requestAnimationFrame(()=>{
@@ -5109,7 +5110,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.1',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.1.2',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
@@ -6090,15 +6091,15 @@ function presentationInfo(p,m=null, specialtyBoxesHtml=""){
   line("showLab","Laboratoire",p.lab||"À renseigner"),
   line("showAspect","Aspect",p.description||"Non documenté"),
   p.showExcipients===true?`<p class="memo-exc-formatted"><strong>Excipients :</strong> ${memoCompositionHtml()}</p>`:"",
-  p.showSplit===true?`<p class="memo-manip-row"><strong>Fractionnement :</strong> ${memoManipStatus(p.canSplit,p.cannotSplit)}${p.canSplit===true&&p.cannotSplit!==true&&typeof p.equalDoses==="boolean"?` <span class="memo-equal-dose-display">Doses égales : ${memoManipStatus(p.equalDoses,!p.equalDoses)}</span>`:""}${p.splitReason?` <span class="memo-manip-reason">— ${esc(p.splitReason)}</span>`:""}</p>`:"",
-  p.showCrush===true?`<p class="memo-manip-row"><strong>Écrasement :</strong> ${memoManipStatus(p.canCrush,p.cannotCrush)}${p.crushReason?` <span class="memo-manip-reason">— ${esc(p.crushReason)}</span>`:""}</p>`:"",
-  p.showOpen===true?`<p class="memo-manip-row"><strong>Ouverture de la gélule :</strong> ${memoManipStatus(p.canOpen,p.cannotOpen)}${p.openReason?` <span class="memo-manip-reason">— ${esc(p.openReason)}</span>`:""}</p>`:""
+  p.showSplit===true?`<p class="memo-manip-row memo-v126-split"><strong>Fractionnement :</strong> ${memoManipStatus(p.canSplit,p.cannotSplit)}${p.canSplit===true&&p.cannotSplit!==true&&typeof p.equalDoses==="boolean"?` <span class="memo-equal-dose-display">Doses égales : ${memoManipStatus(p.equalDoses,!p.equalDoses)}</span>`:""}${p.splitReason?` <span class="memo-manip-reason">— ${esc(p.splitReason)}</span>`:""}</p>`:"",
+  p.showCrush===true?`<p class="memo-manip-row memo-v126-crush"><strong>Écrasement :</strong> ${memoManipStatus(p.canCrush,p.cannotCrush)}${p.crushReason?` <span class="memo-manip-reason">— ${esc(p.crushReason)}</span>`:""}</p>`:"",
+  p.showOpen===true?`<p class="memo-manip-row memo-v126-open"><strong>Ouverture de la gélule :</strong> ${memoManipStatus(p.canOpen,p.cannotOpen)}${p.openReason?` <span class="memo-manip-reason">— ${esc(p.openReason)}</span>`:""}</p>`:""
  ].filter(Boolean);
  const compactRows=[
   p.showAspect===true?memoField("Aspect",esc(p.description||"Non documenté"),memoIcon(memoSvgPill)):"",
   p.showExcipients===true?memoField("Excipients",`<div class="memo-exc-formatted">${memoCompositionHtml()}</div>`,memoIcon(memoSvgFlask),"memo-v125-excipients"):"",
-  (p.showSplit===true||p.showCrush===true)?`<div class="memo-v124-manip-pair${p.showSplit===true&&p.showCrush===true?' memo-v124-two':''}">${p.showSplit===true?`<div class="memo-v125-field memo-v126-split"><div class="memo-v126-split-top">${memoLabel("Fractionnement")}${memoManipStatus(p.canSplit,p.cannotSplit)}</div>${p.canSplit===true&&p.cannotSplit!==true&&typeof p.equalDoses==="boolean"?`<div class="memo-v126-split-detail">Doses égales : ${memoManipStatus(p.equalDoses,!p.equalDoses)}</div>`:""}${p.splitReason?`<div class="memo-manip-reason">${esc(p.splitReason)}</div>`:""}</div>`:""}${p.showCrush===true?memoField("Écrasement",`${memoManipStatus(p.canCrush,p.cannotCrush)}${p.crushReason?` <span class="memo-manip-reason">— ${esc(p.crushReason)}</span>`:""}`):""}</div>`:"",
-  p.showOpen===true?memoField("Ouverture de la gélule",`${memoManipStatus(p.canOpen,p.cannotOpen)}${p.openReason?` <span class="memo-manip-reason">— ${esc(p.openReason)}</span>`:""}`):""
+  (p.showSplit===true||p.showCrush===true)?`<div class="memo-v124-manip-pair${p.showSplit===true&&p.showCrush===true?' memo-v124-two':''}">${p.showSplit===true?`<div class="memo-v125-field memo-v126-split"><div class="memo-v126-split-top">${memoLabel("Fractionnement")}${memoManipStatus(p.canSplit,p.cannotSplit)}</div>${p.canSplit===true&&p.cannotSplit!==true&&typeof p.equalDoses==="boolean"?`<div class="memo-v126-split-detail">Doses égales : ${memoManipStatus(p.equalDoses,!p.equalDoses)}</div>`:""}${p.splitReason?`<div class="memo-manip-reason">${esc(p.splitReason)}</div>`:""}</div>`:""}${p.showCrush===true?memoField("Écrasement",`${memoManipStatus(p.canCrush,p.cannotCrush)}${p.crushReason?` <span class="memo-manip-reason">— ${esc(p.crushReason)}</span>`:""}`,"","memo-v126-crush"):""}</div>`:"",
+  p.showOpen===true?memoField("Ouverture de la gélule",`${memoManipStatus(p.canOpen,p.cannotOpen)}${p.openReason?` <span class="memo-manip-reason">— ${esc(p.openReason)}</span>`:""}`,"","memo-v126-open"):""
  ].filter(Boolean);
  const tabletImg=safeHttp(p.tabletImageUrl||"");
  const imageTile=(url,label)=>`<figure class="memo-v52-photo-tile"><button type="button" class="presentation-v37-zoom" data-presentation-zoom="${esc(url)}" aria-label="Agrandir la photo : ${label}" title="Cliquer pour agrandir"><img src="${esc(url)}" alt="${label} de la présentation" loading="lazy"><span class="presentation-v37-zoom-icon" aria-hidden="true">⤢</span></button></figure>`;
