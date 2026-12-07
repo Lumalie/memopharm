@@ -2551,6 +2551,11 @@ body:has(#detail .memo255-nav) #detail .memo255-inactive, body:has(#detail .memo
 #detail:has(.memo255-nav) #molecule-presentations>summary,#detail:has(.memo255-nav) #presentations-details>summary,#detail:has(.memo255-nav) #molecule-general>summary{display:none!important}
 #detail:has(.memo255-nav) #molecule-presentations,#detail:has(.memo255-nav) #molecule-general{border:0!important;box-shadow:none!important;background:transparent!important}
 .priority-card>.memo255-origin,.group-glance>.memo255-origin{margin:6px 0 0;max-width:100%}
+</style><style>/* V255.3.3 — priority source alignment */
+.priority-card:has(>.memo255-origin),.group-glance:has(>.memo255-origin){position:relative;padding-top:42px!important}
+.priority-card>.memo255-origin,.group-glance>.memo255-origin{position:absolute;top:10px;right:12px;margin:0!important;max-width:calc(100% - 70px);z-index:1}
+#detail .priority-card:has(>.memo-edit-rubric)>.memo255-origin,#detail .group-glance:has(.memo-edit-rubric)>.memo255-origin{right:52px}
+#detail .group-glance:has(>.memo255-origin) h3>.memo-edit-rubric{position:absolute;top:10px;right:10px;margin:0!important}
 </style></head>
 <body>
 <header><div class="wrap">
@@ -4626,7 +4631,7 @@ function getSearchMatches(queryOverride=null){
   const base=norm([displayMedName(m),m.name,m.dosage,m.dci,m.parent_dci,m.category,m.aliases,...(isMolecule(m)?(m.sections||[]).flatMap(sec=>sec.princepsNames||[]):[]),...indicationTags(m),...explorerClasses(m),...medicationForms(m),...(isGroup(m)?["fiche groupe","groupe therapeutique","famille de medicaments"]:[])].join(" "));
   const presentations=specialtyItems(m);
   const presText=x=>norm([x.name,x.p.dosage,x.p.lab,x.p.lab?"laboratoire":"",x.p.form,x.p.cip,...cipConditionnements(x.p).flatMap(c=>[c.cip,c.pack]),cipConditionnements(x.p).length?"cip":"",x.p.cis,x.p.cis?"cis":"",x.p.description,x.p.marking,memo243FieldText(x.p)].join(" "));
-  const sections=(m.sections||[]).filter(x=>x.enabled!==false);
+  const sections=(m.sections||[]).filter(x=>x.enabled!==false).map(x=>resolveSharedSection(m,x)).filter(x=>!x.sharedError);
   const secText=norm(sections.map(x=>x.id+" "+x.title+" "+x.content).join(" "));
   // V110 : les dosages et rubriques des fiches enfants doivent aussi être indexés
   // sur la fiche molécule mère, même si la recherche comporte une abréviation.
@@ -4725,6 +4730,11 @@ function getSearchMatches(queryOverride=null){
  }).sort((a,b)=>{
   // Regrouper les résultats par type pour garder les couleurs côte à côte.
   const typeRank=item=>item.presentation!==null?3:isGroup(item.med)?0:isMolecule(item.med)?1:2;
+  // V255.3.3: explicit fiche name takes precedence over associated names.
+  const named=m=>memo254IdentityMatch(m.name,q);
+  const explicit=m=>named(m)>=260?named(m):0;
+  const directDiff=explicit(b.med)-explicit(a.med);
+  if(directDiff)return directDiff;
   const identityDiff=identityScore(b.med)-identityScore(a.med);
   if(identityDiff)return identityDiff;
   const rankDiff=typeRank(a)-typeRank(b);
@@ -4846,12 +4856,12 @@ function previewSearchResult(item){
  const queryNorm=norm($('search')?.value||'');
  const criteria=memo243Criteria($('search')?.value||'');
  const queryTokens=searchQueryTokens(criteria.remaining);
- const names=norm([m.name,m.dosage,m.form,m.aliases||''].join(' ')).split(/\s+/).filter(Boolean);
+ const names=searchQueryTokens([m.name,m.dosage,m.form,m.aliases||''].join(' '));
  // Même préparation des cartes prioritaires que dans la fiche complète.
  const {sections:previewSections,alert:previewAlert,glance:previewGlance,advice:previewAdvice}=prepareFicheRenderSections(m);
  const priorityIds=new Set(["alerte-delivrance","coup-oeil","conseils-comptoir"]);
  const usableSection=x=>!x.sharedError&&!!(String(x.content||'').trim()||x.imageData||x.imageUrl);
- const validSections=previewSections.filter(x=>!priorityIds.has(x.id)&&!isDocumentationSection(x)).map(x=>resolveSharedSection(m,x)).filter(usableSection);
+ const validSections=previewSections.filter(x=>!isDocumentationSection(x)).map(x=>resolveSharedSection(m,x)).filter(usableSection);
  const doseChildren=memoPresentationOwner(m)?moleculeChildren(m):[];
  const childSectionTitles=doseChildren.flatMap(c=>(c.sections||[]).filter(x=>x.enabled!==false&&!isDocumentationSection(x)).map(x=>resolveSharedSection(c,x)).filter(usableSection));
  const sectionToken=t=>[...validSections,...childSectionTitles].some(x=>memo254RubricMatch(x,t));
@@ -4896,8 +4906,8 @@ function previewSearchResult(item){
  const safeSection=x=>renderSection(x).replace(/\sid="section-[^"]*"/g,'').replace(/(<section\b[^>]*>)\s*<h3>[^<]*<\/h3>/i,'$1');
  const rubric=(x,owner,child=null)=>`<details class="memo-v74-rubric memo-v111-targeted" open data-v109-rubric="${esc(x.id)}" data-v109-owner="${esc(owner.id)}" ${child?`data-v109-child="${esc(child.id)}"`:""}><summary title="Replier ou déplier la rubrique"><span class="memo-v74-chevron" aria-hidden="true"></span>${esc(x.title||"Information")}</summary><div class="memo-v74-rubric-content" title="Ouvrir cette rubrique dans la fiche complète">${safeSection(x)}</div></details>`;
  const sectionList=(items,owner,child=null)=>items.map(x=>rubric(x,owner,child)).join('');
- const generalSections=targeted?(targetSection?[targetSection]:[]):validSections;
- const previewPriorityHtml=!targeted&&(isMolecule(m)||isSpecialiteFiche(m))?
+ const generalSections=targeted?(targetSection&&!priorityIds.has(targetSection.id)?[targetSection]:[]):validSections.filter(x=>!priorityIds.has(x.id));
+ const previewPriorityHtml=targeted&&targetSection&&priorityIds.has(targetSection.id)?renderMedicationPriorityCard(targetSection,targetSection.id==='coup-oeil'?'group-glance':targetSection.id==='alerte-delivrance'?'priority-card priority-alert':'priority-card priority-advice'):!targeted&&(isMolecule(m)||isSpecialiteFiche(m))?
   `${renderMedicationPriorityCard(previewAlert,"priority-card priority-alert")}
    ${renderMedicationPriorityCard(previewGlance,"group-glance")}
    ${renderMedicationPriorityCard(previewAdvice,"priority-card priority-advice")}
@@ -5082,7 +5092,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.3.2',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.3.3',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
