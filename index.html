@@ -4625,7 +4625,7 @@ function memo243Criteria(value){
 function memo243Matches(criteria,text){const c=memo243Criteria(text);return criteria.doses.every(a=>c.doses.some(b=>a.every((v,i)=>v===b[i])))&&criteria.forms.every(f=>c.forms.includes(f));}
 function memo243Label(m,p=null){return p?[p.dosage||m.dosage,p.form||m.form,p.name].filter(Boolean).join(' '):[m.dosage||ingredientTitleDose(m),m.form,...medicationForms(m)].filter(Boolean).join(' ');}
 
-function memo243FieldText(p){return [p.showSplit===true?"fractionnement":"",p.showCrush===true?"ecrasement":""].join(" ");}
+function memo243FieldText(p){return [p.showSplit===true?"fractionnement":"",p.showCrush===true?"ecrasement":"",p.showOpen===true?"ouverture":""].join(" ");}
 function memo243JoinLabel(name,dose,form){const n=norm(name);return [name,dose&&!(memo243Criteria(dose).explicit?memo243Matches(memo243Criteria(dose),name):n.includes(norm(dose)))?dose:""].filter(Boolean).join(" ")+(form&&!n.includes(norm(form))?" — "+form:"");}
 function getSearchMatches(queryOverride=null){
  const q=memo252Norm(queryOverride===null?$("search").value.trim():queryOverride);
@@ -4703,7 +4703,7 @@ function getSearchMatches(queryOverride=null){
      "aspect excipients préparation conservation",memo243FieldText(x.p)].join(" "))]
    .join(" "));
   if((tokens.length||criteria.explicit)&&(!criteria.explicit||memo243Matches(criteria,memo243Label(variant)))&&tokens.every(t=>memoSearchTokenMatch(searchable,t))&& (criteria.explicit||tokens.some(t=>!memoSearchTokenMatch(norm([parent.name,parent.dci,parent.aliases].join(" ")),t)))){
-   const rubricWords=tokens.filter(t=>["aspect","excipients","reconstitution","conservation","fractionnement","ecrasement","écrasement"].some(label=>norm(label).includes(t)));
+   const rubricWords=tokens.filter(t=>["aspect","excipients","reconstitution","conservation","fractionnement","ecrasement","écrasement","ouverture"].some(label=>norm(label).includes(t)));
    const section=(variant.sections||[]).filter(x=>x.enabled!==false)
      .find(x=>rubricWords.some(t=>memoSearchTokenMatch(x.id+" "+x.title,t)))||null;
    found.push({med:variant,section,presentation:null});
@@ -5109,7 +5109,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.0',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.1',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
