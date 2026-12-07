@@ -5091,8 +5091,41 @@ function memo252ResultIcon(kind){const icons={"group": "<svg xmlns=\"http://www.
 let memo254Enabled=false, memo254Reports=[], memo254Current=null;
 function memo254Allowed(){return !!(admin&&currentUser);}
 function memo254Reset(){memo254Enabled=false;memo254Reports=[];memo254Current=null;}
+// V256.1.2 — index documentaire expérimental, sans effet sur le classement.
+function memo256DocumentIndex(m){
+ if(!m||!(publicMeds().includes(m)||(isPathologyFiche(m)&&memo245Visible(m))))return [];
+ const entries=[];
+ const add=(kind,title,body,sectionId,presentation,sourceId)=>{
+  title=String(title||'').trim();body=String(body||'').trim();if(!title||!body)return;
+  entries.push({kind,title,body,sectionId,presentation,sourceId:sourceId||m.id,normalizedTitle:memo252Norm(title),normalizedBody:memo252Norm(body)});
+ };
+ const parse=html=>{const t=document.createElement('template');t.innerHTML=html;return t.content;};
+ for(const raw of m.sections||[]){
+  if(raw.enabled===false)continue;const sec=resolveSharedSection(m,raw);if(sec.sharedError||!String(sec.content||'').trim())continue;
+  const node=parse(renderSection(sec));const root=node.querySelector('section');if(!root)continue;
+  root.querySelectorAll('h3,.shared-origin,svg,script,style').forEach(e=>e.remove());
+  add('section',sec.title,root.textContent,sec.id,null,sec.sharedSourceId);
+  for(const heading of root.querySelectorAll('h4,h5,h6,p > strong:only-child')){
+   const block=heading.matches('strong')?heading.parentElement:heading; if(heading.matches('strong')&&block.textContent.trim()!==heading.textContent.trim())continue;
+   const parts=[];let next=block.nextElementSibling;while(next&&!next.matches('h4,h5,h6')&&!next.querySelector(':scope > strong:only-child')){parts.push(next.textContent);next=next.nextElementSibling;}
+   add('subsection',heading.textContent,parts.join(' '),sec.id,null,sec.sharedSourceId);
+  }
+ }
+ for(const [i,p] of (m.presentations||[]).entries()){
+  const node=parse(presentationInfo(p,m));
+  for(const field of node.querySelectorAll('.memo-v125-field,.presentation-v33-fields > p,.memo-reconstitution-item')){
+   const label=field.querySelector('.memo-v125-field-label,.memo-preparation-subtitle,strong');if(!label)continue;
+   const title=label.textContent.replace(/:\s*$/,'');label.remove();field.querySelectorAll('svg').forEach(e=>e.remove());add('field',title,field.textContent,null,i,m.id);
+  }
+ }
+ return entries;
+}
+function memo256DiagnosticIndex(query,found){
+ const tokens=searchQueryTokens(query);return [...new Set(found.map(x=>x.med))].map(m=>({name:displayMedName(m),matches:memo256DocumentIndex(m).map(e=>({title:e.title,kind:e.kind,sectionId:e.sectionId,presentation:e.presentation,sourceId:e.sourceId,titleTokens:tokens.filter(t=>e.normalizedTitle.includes(t)),bodyTokens:tokens.filter(t=>e.normalizedBody.includes(t))})).filter(e=>e.titleTokens.length||e.bodyTokens.length)}));
+}
+
 function memo254Snapshot(query,found){
- return {query,scope:memo254PublicFilter()?"published-only":"admin-all",catalogue:{loaded:meds.filter(m=>!m.deletedAt&&!isSourcesRecord(m)).length,published:meds.filter(m=>!m.deletedAt&&!isSourcesRecord(m)&&m.published).length,visibleMedications:publicMeds().length,visiblePathologies:meds.filter(m=>isPathologyFiche(m)&&memo245Visible(m)).length},normalized:memo252Norm(query),tokens:searchQueryTokens(query),results:found.map((item,index)=>{
+ return {query,dynamicIndex:memo256DiagnosticIndex(query,found),scope:memo254PublicFilter()?"published-only":"admin-all",catalogue:{loaded:meds.filter(m=>!m.deletedAt&&!isSourcesRecord(m)).length,published:meds.filter(m=>!m.deletedAt&&!isSourcesRecord(m)&&m.published).length,visibleMedications:publicMeds().length,visiblePathologies:meds.filter(m=>isPathologyFiche(m)&&memo245Visible(m)).length},normalized:memo252Norm(query),tokens:searchQueryTokens(query),results:found.map((item,index)=>{
  const m=item.med,variant=item.presentation===null?memoSearchResultVariant(m,query):null;
  return {rank:index+1,name:displayMedName(m),type:m.entry_type,section:item.section?{id:item.section.id,title:item.section.title}:null,presentation:item.presentation,mergedPresentations:item.mergedPresentationIndexes||[],identityScore:memoHomeIdentityScore(m,memo252Norm(query)),redirectVariant:variant?{name:variant.name,dosage:variant.dosage,form:variant.form}:null};
  })};
@@ -5110,7 +5143,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.1.2',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.2',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
