@@ -5101,7 +5101,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.3.5',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.3.6',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
@@ -5232,7 +5232,7 @@ function ficheSourceContent(m,sections){
 function ficheDateLabel(m){
  const date=String(m.modifiedAt||'').trim();
  const verified=String(m.updated||'').trim();
- return `<span class="memo-date-row">🗓️ Dernière modification : ${date?esc(formatDateFR(date)):'non renseignée'}${verified?` <span class="memo-verified-date">· Dernière vérification : ${esc(formatDateFR(verified))}</span>`:''}</span>`;
+ return `<span class="memo-date-row">${memo356Heading("🗓️ Dernière modification :")} ${date?esc(formatDateFR(date)):'non renseignée'}${verified?` <span class="memo-verified-date">· Dernière vérification : ${esc(formatDateFR(verified))}</span>`:''}</span>`;
 }
 function ficheCombinedSources(m,sections,child=null){
  const general=ficheSourceContent(m,sections);
@@ -5547,7 +5547,9 @@ function memo255Origin(s){
  if(!source)return '';
  return `<a class="memo255-origin" data-v190-fiche="${esc(source.id)}" href="#" style="${entityTreeStyle(source)}" title="Consulter la fiche source">↗ ${esc(displayMedName(source))}</a>`;
 }
-function memo246Rubric(sec,target=null,path=false){return `<details class="memo-v74-rubric" data-memo246-section="${esc(sec.id)}" open><summary>${esc(path?memo246Title(sec):sec.title||'Information')}<span class="memo-v74-chevron" aria-hidden="true"></span></summary><div class="memo-v74-rubric-content">${renderSection(sec,target)}</div></details>`;}
+const MEMO356_ICONS={"👀": "<path d=\"M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>", "📍": "<path d=\"M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z\"/><circle cx=\"12\" cy=\"10\" r=\"2\"/>", "🔢": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M8 7h8M8 12h2m4 0h2m-8 4h2m4 0h2\"/>", "🕐": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "🌀": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v6m0 4h.01\"/>", "🧒": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 14q4 4 8 0M9 10h.01M15 10h.01\"/>", "🗓️": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M7 3v4m10-4v4M3 10h18\"/>", "⚙️": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 2v4m0 12v4M2 12h4m12 0h4M5 5l3 3m8 8 3 3M5 19l3-3m8-8 3-3\"/>", "⚠️": "<path d=\"M12 3 2 21h20L12 3Z M12 9v5m0 3h.01\"/>", "❄️": "<path d=\"M12 2v20M3 7l18 10M3 17 21 7\"/>", "📚": "<path d=\"M4 4h6v16H4zm10 0h6v16h-6z\"/>"};
+function memo356Heading(title){const t=String(title||"Information");const key=Object.keys(MEMO356_ICONS).find(k=>t.startsWith(k));if(!key)return esc(t);return `<svg class="memo356-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MEMO356_ICONS[key]}</svg>${esc(t.slice(key.length).trim())}`;}
+function memo246Rubric(sec,target=null,path=false){return `<details class="memo-v74-rubric" data-memo246-section="${esc(sec.id)}" open><summary>${memo356Heading(path?memo246Title(sec):sec.title||'Information')}<span class="memo-v74-chevron" aria-hidden="true"></span></summary><div class="memo-v74-rubric-content">${renderSection(sec,target)}</div></details>`;}
 function memo246Priority(sec,cls){if(!sec)return '';const title=memo246Title(sec);const body=renderPrioritySection({...sec,title});return `<div class="${cls} memo246-priority" data-memo246-section="${esc(sec.id)}">${sec.id==='coup-oeil'&&body.includes('<h3>')?'':`<h3>${esc(title)}</h3>`}${body}</div>`;}
 function memo245Links(m){const targets=isPathologyFiche(m)?memo245Candidates().filter(x=>memo245Ids(m).includes(String(x.id))):meds.filter(x=>isPathologyFiche(x)&&memo245Visible(x)&&memo245Ids(x).includes(String(m.id)));if(!targets.length)return '';return `<details class="memo-v74-rubric memo245-links" open><summary>🔗 ${isPathologyFiche(m)?'Fiches thérapeutiques associées':'Pathologies associées'}<span class="memo-v74-chevron"></span></summary><div class="memo-v74-rubric-content"><p class="muted">Liens documentaires, sans recommandation automatique de traitement.</p><div class="memo246-related-grid">${targets.map(x=>{const kind=isPathologyFiche(x)?'path':isGroup(x)?'group':isMolecule(x)?'molecule':'specialty';const labels={path:'Fiche pathologie',group:'Fiche groupe',molecule:'Fiche molécule / association',specialty:'Fiche spécialité'};return `<a class="memo246-related ${kind}" href="?fiche=${encodeURIComponent(x.id)}" data-v190-fiche="${esc(x.id)}" title="${esc(labels[kind])}" aria-label="${esc(x.name)} — ${esc(labels[kind])}"><span aria-hidden="true">${kind==='path'?'<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></svg>':kind==='group'?'<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>':'<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>'}</span><span><strong>${esc(x.name)}</strong></span><span aria-hidden="true">›</span></a>`;}).join('')}</div></div></details>`;}
 function memo242Preview(m,saved=false,targetSectionId=null){
@@ -5659,7 +5661,7 @@ function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDo
  memoSetupDetailCips();
  
  const {sections,alert:alertSection,glance:prioritySection,advice:adviceSection,remaining:remainingSections}=prepareFicheRenderSections(m);
- const displaySections=remainingSections.filter(s=>!isDocumentationSection(s)).map(s=>resolveSharedSection(m,s));
+ const displaySections=remainingSections.filter(s=>!isDocumentationSection(s)).map(s=>resolveSharedSection(m,s)).filter(s=>admin||previewModel||s.id===targetSectionId||s.sharedError||s.imageData||s.imageUrl||!memoSectionIsPlaceholder(s));
  const documentationSections=remainingSections.filter(isDocumentationSection);
  const ficheParentNode=ficheParent(m);
  const moleculeDosages=memoPresentationOwner(m)?(previewModel&&Array.isArray(m._variantDrafts)?m._variantDrafts:moleculeChildren(m)):[];
@@ -5691,7 +5693,7 @@ function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDo
  ${(isDciFamilyType(m))&&!isGroup(m)&&!isMolecule(m)&&(m.sections?.[0]?.princepsNames||[]).length?`<div class="callout"><strong>Princeps :</strong> ${m.sections[0].princepsNames.map(n=>memoPrincepsDisplay(m,n)).join(", ")}</div>`:""}
 
  ${!isSpecialiteFiche(m)&&!isGroup(m)&&!isMolecule(m)?renderPresentations(m):""}
- ${(isMolecule(m)||isGroup(m))? `<div class="molecule-general-inner memo-v85-specialty-rubrics memo-v196-direct">${displaySections.map(s=>memo246Rubric(s,targetSectionId)).join("")}</div>`:isSpecialiteFiche(m)?`<details class="molecule-general memo-v92-specialty-general" id="molecule-general" ${targetSectionId?"open":""}><summary>Informations générales</summary><div class="molecule-general-inner memo-v85-specialty-rubrics">${displaySections.map(s=>`<details class="memo-v74-rubric" open><summary>${esc(s.title||"Information")}${memo255Origin(s)}<span class="memo-v74-chevron" aria-hidden="true"></span></summary><div class="memo-v74-rubric-content">${renderSection(memo255Origin(s)?{...s,sharedSourceName:null}:s,targetSectionId)}</div></details>`).join("")}</div></details>${moleculeDosages.length?"":memoV90SpecialtyPresentations(m)}`:displaySections.map(s=>renderSection(s,targetSectionId)).join("")}
+ ${(isMolecule(m)||isGroup(m))? `<div class="molecule-general-inner memo-v85-specialty-rubrics memo-v196-direct">${displaySections.map(s=>memo246Rubric(s,targetSectionId)).join("")}</div>`:isSpecialiteFiche(m)?`<details class="molecule-general memo-v92-specialty-general" id="molecule-general" ${targetSectionId?"open":""}><summary>Informations générales</summary><div class="molecule-general-inner memo-v85-specialty-rubrics">${displaySections.map(s=>`<details class="memo-v74-rubric" open><summary>${memo356Heading(s.title||"Information")}${memo255Origin(s)}<span class="memo-v74-chevron" aria-hidden="true"></span></summary><div class="memo-v74-rubric-content">${renderSection(memo255Origin(s)?{...s,sharedSourceName:null}:s,targetSectionId)}</div></details>`).join("")}</div></details>${moleculeDosages.length?"":memoV90SpecialtyPresentations(m)}`:displaySections.map(s=>renderSection(s,targetSectionId)).join("")}
   ${isSpecialiteFiche(m)&&moleculeDosages.length?`<details class="molecule-general memo-v92-specialty-presentations memo-v105-molecule-presentations" id="molecule-presentations" open><summary>Présentations</summary><div class="molecule-general-inner"><section class="molecule-tabs" id="molecule-tabs" aria-label="Présentations"><div class="molecule-tabs-inner"><div class="molecule-tab-strip molecule-form-strip" role="tablist" aria-label="Formes pharmaceutiques de ${esc(displayMedName(m))}"></div><div class="molecule-tab-strip molecule-dose-strip" role="tablist" aria-label="Dosages disponibles"></div><div class="molecule-tab-content" id="molecule-tab-content"></div></div></section></div></details>`:""}
 `;
  $("detail").querySelectorAll("[data-v190-fiche]").forEach(a=>a.addEventListener("click",e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();openMedication(a.dataset.v190Fiche)}));
@@ -7351,7 +7353,7 @@ function renderPrioritySection(s,targetSectionId=null){
       return match?`<div class="priority-explicit-bullet"><span class="priority-bullet-symbol" aria-hidden="true">${/^\d/.test(match[1])?esc(match[1]):'●'}</span><span>${richInline(match[2])}</span></div>`:`<p>${richInline(line)}</p>`;
      }).join("")}</div>`:'<p class="muted">Aucun contenu renseigné.</p>')
   : (items.length?`<ul class="priority-points">${items.map(item=>`<li>${richInline(item)}</li>`).join("")}</ul>`:'<p class="muted">Aucun contenu renseigné.</p>');
- const heading=(s.id==="alerte-delivrance"||s.id==="conseils-comptoir")?"":`<h3>${esc(s.title)}</h3>`;
+ const heading=(s.id==="alerte-delivrance"||s.id==="conseils-comptoir")?"":`<h3>${memo356Heading(s.title)}</h3>`;
  return `<section class="section priority-section ${targetSectionId&&s.id===targetSectionId?'direct-target':''}" id="section-${esc(s.id)}">${heading}${list}</section>`;
 }
 
@@ -7601,7 +7603,7 @@ function renderSection(s,targetSectionId=null){
  const imageSrc=s.imageData||s.imageUrl||"";
  const imageHtml=imageSrc?`<figure class="section-image"><img src="${esc(imageSrc)}" alt="${esc(s.imageCaption||s.title||"Image de la forme pharmaceutique")}" loading="lazy">${s.imageCaption?`<figcaption>${esc(s.imageCaption)}</figcaption>`:""}</figure>`:"";
  const isConseil = (s.title || "").toLowerCase().includes("à dire au comptoir");  
- return `<section class="section ${isConseil ? 'conseil-comptoir' : ''} ${targetSectionId&&s.id===targetSectionId?'direct-target':''}" id="section-${esc(s.id)}"><h3>${esc(s.title)}</h3>${s.sharedSourceName?`<p class="shared-origin">🔗 Rubrique partagée depuis ${esc(s.sharedSourceName)}</p>`:""}${imageHtml}${content}${showInteractionLegend?memoInteractionLegend():""}</section>`;
+ return `<section class="section ${isConseil ? 'conseil-comptoir' : ''} ${targetSectionId&&s.id===targetSectionId?'direct-target':''}" id="section-${esc(s.id)}"><h3>${memo356Heading(s.title)}</h3>${s.sharedSourceName?`<p class="shared-origin">🔗 Rubrique partagée depuis ${esc(s.sharedSourceName)}</p>`:""}${imageHtml}${content}${showInteractionLegend?memoInteractionLegend():""}</section>`;
 }
 function setAdmin(value){admin=!!value;memo254HomeButton();dashSetUser();document.body.classList.toggle("admin-header-mode",admin);$("headerAdminActions").classList.toggle("hidden",!admin);$("loginBtn").classList.toggle("hidden",admin);renderResults();if(selectedId&&!editorId&&!$("detail").classList.contains("hidden"))renderDetail()}
 function showLogin(){
@@ -10652,5 +10654,13 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 #memo245-relations .memo2481-group h4{margin:8px 5px 4px;font-size:.95rem;font-weight:700}
 #memo245-relations .memo2481-group:not([hidden]) ~ .memo2481-group:not([hidden]){border-top:1px solid #e0e7e2;margin-top:8px;padding-top:5px}
 #memo245-relations input[type=checkbox]{accent-color:#32694f}
+</style><style id="memo356-finitions">
+:is(#detail,#searchPreview) .memo356-icon{display:inline-block;width:1em;height:1em;vertical-align:-.12em;margin-right:.45em;flex:none;color:inherit}
+#detail :is(.memo-admin-fiche-actions .memo-admin-icon-button,.memo-edit-rubric){box-sizing:border-box;width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;padding:7px!important;border-radius:8px!important;display:inline-flex!important;align-items:center;justify-content:center}
+#detail :is(.memo-admin-fiche-actions .memo-admin-icon-button,.memo-edit-rubric) svg{width:16px!important;height:16px!important;flex:none}
+#detail .memo-v74-rubric>summary{line-height:1.45;min-height:36px}
+#detail .memo-v74-rubric-content{line-height:1.55}
+#detail .molecule-tab-strip button{min-height:36px;border-radius:7px!important;line-height:1.3}
+#detail .molecule-tab-strip button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 </style></body></html>
 
