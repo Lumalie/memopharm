@@ -4933,13 +4933,16 @@ function previewSearchResult(item){
  };
  const childPreviewHtml=selectedChild?renderChildPreview(selectedChild):'';
  const multipleChildrenHtml=!selectedChild&&criteria.explicit&&matchingChildren.length>1?`<div class="memo-v109-dose-rubrics"><p class="muted">Plusieurs présentations correspondent à la recherche :</p>${matchingChildren.map(({child})=>`<button type="button" class="tag" data-preview-child="${esc(child.id)}">${esc(memo243JoinLabel(displayMedName(m),child.dosage||ingredientTitleDose(child),child.form))}</button>`).join(' ')}</div>`:'';
- const previewBodyHtml=isSpecialiteFiche(m)?`${previewPriorityHtml}${selectedChild?childPreviewHtml:`${multipleChildrenHtml}${previewSpecialtyHtml}${criteria.explicit?"":previewGeneralHtml}`}`:isMolecule(m)?selectedChild?childPreviewHtml:`${previewPriorityHtml}${previewGeneralHtml}`:validSections.map(x=>rubric(x,m)).join('');
+ // V255.3.5: présentation d'abord; conserver l'alerte critique après le contenu ciblé.
+ const presentationFocused=!targeted&&(criteria.explicit||selectedChild||pres!=null)&&!!(childPreviewHtml||multipleChildrenHtml||previewSpecialtyHtml);
+ const specialtyPresentationBody=selectedChild?childPreviewHtml:`${multipleChildrenHtml}${previewSpecialtyHtml}${presentationFocused?"":previewGeneralHtml}`;
+ const previewBodyHtml=isSpecialiteFiche(m)?(presentationFocused?`${specialtyPresentationBody}${renderMedicationPriorityCard(previewAlert,"priority-card priority-alert")}`:`${previewPriorityHtml}${specialtyPresentationBody}`):isMolecule(m)?selectedChild?childPreviewHtml:`${previewPriorityHtml}${previewGeneralHtml}`:validSections.map(x=>rubric(x,m)).join('');
 
  const foundFooter=""; // V79 : supprimer le renvoi redondant et son encadré.
  $('searchPreview').innerHTML=`<div class="search-preview-sheet"><div class="search-preview-header">${headerHtml}</div>${memoRegHtml(m,selectedChild)}${previewBodyHtml}${foundFooter}</div>`;
  // Les liens de fil d'Ariane et de retour à la molécule restent dans le volet d'aperçu.
  const regPreview=$('searchPreview').querySelector('.memo-reg-public');
- if(regPreview){const alerts=[...$('searchPreview').querySelectorAll('.priority-alert,.memo-priority-alert')];alerts.forEach(a=>{if(a.parentElement===regPreview.parentElement)regPreview.before(a);});}
+ if(regPreview&&!(isSpecialiteFiche(m)&&presentationFocused)){const alerts=[...$('searchPreview').querySelectorAll('.priority-alert,.memo-priority-alert')];alerts.forEach(a=>{if(a.parentElement===regPreview.parentElement)regPreview.before(a);});}
  $('searchPreview').querySelectorAll('[data-group-open]').forEach(b=>b.onclick=e=>{e.stopPropagation();const target=visible.find(x=>String(x.id)===String(b.dataset.groupOpen));if(target)navigatePreview({med:target,section:null,presentation:null});});
  memoWireBreadcrumb($('searchPreview'),id=>{const target=visible.find(x=>String(x.id)===String(id));if(target)navigatePreview({med:target,section:null,presentation:null});});
  memoWireBadgeClicks($('searchPreview'));
@@ -5098,7 +5101,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.3.4',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.3.5',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
