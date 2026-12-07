@@ -4590,7 +4590,7 @@ function searchAliasNames(value){
 function searchQueryTokens(value){
  const cache=typeof memo256SearchScope!=='undefined'&&memo256SearchScope?.tokens;
  if(!cache)return memo252Norm(value).split(' ').filter(Boolean);
- const key=String(value??'');if(!cache.has(key))cache.set(key,memo252Norm(value).split(' ').filter(Boolean));return cache.get(key).slice();
+ const key=String(value??'');if(!cache.has(key)){if(cache.size>=20000)cache.clear();cache.set(key,memo252Norm(value).split(' ').filter(Boolean));}return cache.get(key).slice();
 }
 function memo254PathSearch(m,q){
  const tokens=searchQueryTokens(q),hay=memo252Norm([m.name,m.aliases,m.category].join(' '));
@@ -4642,9 +4642,17 @@ function memo243JoinLabel(name,dose,form){const n=norm(name);return [name,dose&&
 // V256.1.4: enrichissement documentaire des résultats, identité explicite requise.
 // Cache limité à une opération synchrone : aucune donnée périmée entre deux recherches.
 var memo256SearchScope=null;
+// Cache documentaire partagé, invalidé sur toute variation du catalogue ou des droits.
+var memo257Cache={key:null,index:new Map(),tokens:new Map()};
+function memo257Refresh(){
+ const key=JSON.stringify([admin,memo254PublicFilter(),currentUser?.id||null,meds]);
+ if(key!==memo257Cache.key)memo257Cache={key,index:new Map(),tokens:new Map()};
+ return memo257Cache;
+}
 function memo256ScopedSearch(fn){
  if(memo256SearchScope)return fn();
- memo256SearchScope={publicList:null,index:new Map(),tokens:new Map()};
+ const cache=memo257Refresh();
+ memo256SearchScope={publicList:null,index:cache.index,tokens:cache.tokens};
  try{return fn();}finally{memo256SearchScope=null;}
 }
 function getSearchMatches(queryOverride=null){return memo256ScopedSearch(()=>memo256SearchCore(queryOverride));}
@@ -5160,7 +5168,7 @@ function memo254Reset(){memo254Enabled=false;memo254Reports=[];memo254Current=nu
 // V256.1.2 — index documentaire expérimental, sans effet sur le classement.
 function memo256DocumentIndex(m){
  const cache=memo256SearchScope?.index;
- if(!cache)return memo256DocumentIndexCore(m);
+ if(!cache)return memo256ScopedSearch(()=>memo256DocumentIndex(m));
  if(!cache.has(m))cache.set(m,memo256DocumentIndexCore(m));return cache.get(m);
 }
 function memo256DocumentIndexCore(m){
@@ -5215,7 +5223,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.4.6',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.4.7',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
@@ -9950,7 +9958,10 @@ $("resetExplore").onclick=()=>{explorerVisibleLimit=20;$("exploreClass").value="
 document.addEventListener("keydown",event=>{if(event.ctrlKey&&event.altKey&&!event.shiftKey&&!event.metaKey&&event.code==="KeyA"&&!event.repeat&&!admin){event.preventDefault();showLogin()}});
 $("loginBtn").onclick=showLogin;$("logoutBtn").onclick=logout;$("addMedBtn").onclick=addMedication;$("search").addEventListener("input",()=>{
  previewSearchKey="";
- renderResults();
+ clearTimeout(window.memo257InputTimer);
+ const requested=$("search").value;
+ if(!requested.trim()){renderResults();return;}
+ window.memo257InputTimer=setTimeout(()=>{if($("search").value===requested)renderResults();},150);
  if(currentView==="home"&&!openedSearchFiche&&!editorId&&$("search").value.trim()){
   requestAnimationFrame(()=>{
    if(currentView!=="home"||openedSearchFiche||!$("search").value.trim())return;
