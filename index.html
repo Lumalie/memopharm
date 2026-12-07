@@ -4627,7 +4627,34 @@ function memo243Label(m,p=null){return p?[p.dosage||m.dosage,p.form||m.form,p.na
 
 function memo243FieldText(p){return [p.showSplit===true?"fractionnement":"",p.showCrush===true?"ecrasement":"",p.showOpen===true?"ouverture":""].join(" ");}
 function memo243JoinLabel(name,dose,form){const n=norm(name);return [name,dose&&!(memo243Criteria(dose).explicit?memo243Matches(memo243Criteria(dose),name):n.includes(norm(dose)))?dose:""].filter(Boolean).join(" ")+(form&&!n.includes(norm(form))?" — "+form:"");}
+// V256.1.4: enrichissement documentaire des résultats, identité explicite requise.
 function getSearchMatches(queryOverride=null){
+ const query=queryOverride===null?$("search").value.trim():queryOverride;
+ const q=memo252Norm(query),criteria=memo243Criteria(q),tokens=searchQueryTokens(criteria.remaining);
+ const legacy=memo256LegacySearch(queryOverride), hits=[...legacy];
+ if(!tokens.length)return hits;
+ const candidates=[...publicMeds(),...meds.filter(m=>isPathologyFiche(m)&&memo245Visible(m))];
+ for(const m of new Set(candidates)){
+  const names=[m.name,...searchAliasNames(m.aliases)];
+  const identity=names.map(n=>searchQueryTokens(n)).filter(ts=>ts.length&&ts.every(t=>tokens.includes(t))).sort((a,b)=>b.length-a.length)[0];
+  if(!identity)continue;
+  const remaining=tokens.filter(t=>!identity.includes(t));if(!remaining.length)continue;
+  const entries=memo256DocumentIndex(m);
+  const matches=entries.map(e=>{
+   if(criteria.explicit){const p=e.presentation===null?null:m.presentations?.[e.presentation];if(p?!memo243Matches(criteria,memo243Label(m,p)):!memo243Matches(criteria,memo243Label(m)))return null;}
+   const scores=remaining.map(t=>e.normalizedTitle===t?100:searchQueryTokens(e.normalizedTitle).includes(t)?85:memo254RubricMatch({id:e.sectionId||'',title:e.title},t)?70:searchQueryTokens(e.normalizedBody).includes(t)?50:0);
+   return scores.every(Boolean)?{...e,score:scores.reduce((a,b)=>a+b,0)}:null;
+  }).filter(Boolean).sort((a,b)=>b.score-a.score);
+  if(!matches.length)continue;
+  const best=matches[0];const section=best.sectionId?(m.sections||[]).find(x=>x.id===best.sectionId)||null:null;
+  const existing=hits.find(x=>x.med.id===m.id&&(best.presentation===null?x.presentation===null: x.presentation===best.presentation||x.mergedPresentationIndexes?.includes(best.presentation)));
+  if(existing){existing.dynamicMatch=best; if(section)existing.section=section;}
+  else hits.push({med:m,section,presentation:best.presentation,dynamicMatch:best});
+ }
+ const seen=new Set();return hits.sort((a,b)=>memoHomeIdentityScore(b.med,q)-memoHomeIdentityScore(a.med,q)||(b.dynamicMatch?.score||0)-(a.dynamicMatch?.score||0)).filter(x=>{const key=JSON.stringify([x.med.id,x.section?.id||null,x.presentation,x.mergedPresentationIndexes||[]]);if(seen.has(key))return false;seen.add(key);return true;});
+}
+
+function memo256LegacySearch(queryOverride=null){
  const q=memo252Norm(queryOverride===null?$("search").value.trim():queryOverride);
  const criteria=memo243Criteria(q);
  const tokens=searchQueryTokens(criteria.remaining);
@@ -4836,9 +4863,20 @@ function renderMedicationPriorityCard(sec,cls,target=null){
  return sec&&String(sec.content||"").trim()?`<div class="${cls}">${renderPrioritySection(sec,target)}${memo255Origin(sec)}</div>`:"";
 }
 
+function memo256ContextPreview(item){
+ const d=item.dynamicMatch,m=item.med;if(!d)return false;
+ const current=memo256DocumentIndex(m).find(e=>e.kind===d.kind&&e.title===d.title&&e.sectionId===d.sectionId&&e.presentation===d.presentation&&e.sourceId===d.sourceId&&e.body===d.body);if(!current)return false;
+ const p=d.presentation===null?null:m.presentations?.[d.presentation];
+ const source=[...publicMeds(),...meds.filter(x=>isPathologyFiche(x)&&memo245Visible(x))].find(x=>String(x.id)===String(d.sourceId));
+ const preview=$('searchPreview');preview.style.setProperty('--memo357-ink',memo357Ink(m));
+ preview.innerHTML=`<div class="search-preview-sheet"><div class="detailtop"><div><div class="group-kicker">${esc(medicationFicheLabel(m))}</div><h2><button class="search-preview-title-link" type="button">${esc(displayMedName(m))}</button></h2>${p?`<div class="memo-selected-presentation">${esc(presentationLabel(p,m,d.presentation))}</div>`:''}</div></div><section class="section memo-search-target-rubric" data-dynamic-context><h3>${esc(d.title)}</h3>${source&&source.id!==m.id?`<p class="muted">Source : ${esc(source.name)}</p>`:''}<div style="white-space:pre-wrap">${esc(d.body)}</div></section></div>`;
+ preview.querySelector('.search-preview-title-link').onclick=()=>openMedication(m.id,d.presentation,d.sectionId);
+ return true;
+}
 function previewSearchResult(item){
  if(!item)return;
  previewSearchKey=searchPreviewKey(item);
+ if(memo256ContextPreview(item))return;
  if(isPathologyFiche(item.med)){
  const m=item.med,{sections,alert,glance,advice,remaining}=prepareFicheRenderSections(m,{pathology:true});
  $("searchPreview").style.setProperty("--memo357-ink",memo357Ink(m));
@@ -5143,7 +5181,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.2',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.4',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
