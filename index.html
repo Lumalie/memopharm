@@ -2563,7 +2563,18 @@ body:has(#detail .memo255-nav) #detail .memo255-inactive, body:has(#detail .memo
 </style><style id="memo311">#editor label.memo310-structural-editor{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:8px!important}#editor .memo310-structural-editor input[type=checkbox]{width:16px!important;height:16px!important;flex:0 0 16px!important;margin:0!important;padding:0!important}#editor label.memo310-structural-editor[hidden]{display:none!important}.memo246-path .fiche-breadcrumb>span.memo-crumb-dropdown{font-weight:inherit}.memo311-root{color:#536b60!important}.memo246-path .memo311-root{color:#88466f!important}</style><style>
 #detail .memo314-edit-row{display:flex;justify-content:flex-end;margin:0;padding:0;min-height:0}#detail .memo314-edit-row:empty{display:none}#detail .memo314-titleless{margin-top:0;padding-top:0}#detail .memo314-titleless>.memo-v74-rubric-content{padding-top:0}#detail .memo246-path>.memo255-nav{margin-top:12px}
 </style><style id="memo315">#detail .memo314-titleless{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:12px}#detail .memo314-titleless>.memo314-edit-row{grid-column:2;grid-row:1;margin:0;padding:0}#detail .memo314-titleless>.memo-v74-rubric-content{grid-column:1;grid-row:1;min-width:0;padding-top:0!important}#detail .memo314-titleless:has(>.memo314-edit-row:empty){grid-template-columns:minmax(0,1fr)}#detail .memo314-titleless>.memo-v74-rubric-content>.section{margin-top:0!important;padding-top:0!important}#detail .memo314-titleless>.memo-v74-rubric-content>.section>:first-child:not(h3){margin-top:0!important}#detail .memo314-titleless>.memo-v74-rubric-content>.section>h3+*{margin-top:0!important}</style><style id="memo256">#detail .memo246-path .memo-combined-sources.memo310-static .memo-sources-inner > .memo256-source-titleless{border-top:0!important}</style><style id="memo256Highlight">#searchPreview mark.memo-explore-highlight{background:#f7e8ac;color:inherit;border-radius:2px;padding:0!important;margin:0!important;border:0!important;font:inherit;display:inline!important;letter-spacing:inherit!important;word-spacing:inherit!important;white-space:inherit!important;vertical-align:baseline!important}html[data-memo-theme="dark"] #searchPreview mark.memo-explore-highlight{background:#655523;color:inherit}</style>
-<style>#searchPreview [data-dynamic-context]>h3:has(.memo255-origin){display:flex;align-items:center;gap:8px;flex-wrap:wrap}</style><style>::highlight(memo-search-text){background-color:#f7e8ac;color:inherit}html[data-memo-theme="dark"]::highlight(memo-search-text){background-color:#655523;color:inherit}</style></head>
+<style>#searchPreview [data-dynamic-context]>h3:has(.memo255-origin){display:flex;align-items:center;gap:8px;flex-wrap:wrap}</style><style>::highlight(memo-search-text){background-color:#f7e8ac;color:inherit}html[data-memo-theme="dark"]::highlight(memo-search-text){background-color:#655523;color:inherit}</style><style id="memo263-explorer">
+#exploreView>.explore-heading{padding:18px 0 8px!important;margin-bottom:8px!important}#exploreView>.explore-heading p{margin:8px 0!important}
+#exploreView #exploreCards .memo356-icon{width:16px!important;height:16px!important;max-width:16px!important;display:inline-block!important;vertical-align:middle;flex:none;margin-right:5px}
+#exploreView #exploreCards .explore-preview-title{display:inline-flex;align-items:center;gap:4px}
+#exploreView #exploreCards .memo255-origin{margin-left:auto;font-size:11px;color:var(--memo-tree-ink,#795393);background:#eee5f2;padding:3px 7px;border-radius:5px;text-decoration:none}
+#exploreView #exploreCards .explore-hit{margin-bottom:14px!important}#exploreView #exploreCards .explore-section{margin-bottom:20px!important}
+#exploreView #exploreCards .memo-v169-disclosure[open]>summary,#exploreView #exploreCards .memo-v169-disclosure>summary:hover{background:#f2e6de!important}
+#exploreView #exploreCards .memo-v169-commercial-list .explore-grouped-presentation-link{color:#21786d!important}#exploreView #exploreCards .memo-v169-commercial-list .explore-grouped-presentation:nth-child(odd){background:rgba(120,130,125,.035)}
+#exploreView.memo243-path .memo2472-path-item{padding:10px 0!important;border-bottom:1px solid #e3d8df!important;margin:0!important}#exploreView.memo243-path .memo2472-path-item:last-child{border-bottom:0!important}.memo263-path-alias{font-size:.85em;color:#986d8a;margin:3px 0}.memo263-path-preview{margin:8px 0;padding:8px 12px;border:1px solid #e3d8df;border-radius:7px}.memo263-path-preview summary{cursor:pointer;color:#88466f;font-weight:600}.memo263-path-preview>div{padding-top:8px}
+#exploreView #memo263-filters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#memo263-filters button{background:#dfebe2;color:#35664e;border:1px solid #c5d9cc;border-radius:20px;padding:4px 10px;font-size:12px}
+#exploreView.memo263-filtered #exploreCards .memo-theme-list{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px;width:100%!important;max-width:none!important}#exploreView.memo263-filtered #exploreCards .memo-theme-item{width:100%!important;max-width:none!important;margin:0!important}
+</style></head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -3406,7 +3417,7 @@ function memo256PublicMedsCore(){
   return dosageRecord&&publishedMoleculeIds.has(parentId);
  });
 }
-// V256.2.2 : même périmètre de consultation pour les liens et les résultats.
+// V256.2.3 : même périmètre de consultation pour les liens et les résultats.
 function memo256CanConsult(m){return !!m&&(isPathologyFiche(m)?memo245Visible(m):publicMeds().includes(m));}
 function specialtyItems(m){
  return (m.presentations||[]).map((p,i)=>({p,i,name:(p.name||m.name||"").trim()})).filter(x=>x.name);
@@ -3811,7 +3822,7 @@ function explorerBindFilterBadges(container,classSel,indSel,formSel=null){
 // Une unique structure pour la prévisualisation des rubriques dans Explorer.
 function explorerSectionResultPreview(m,sec){
  if(!sec||!isContentFicheType(m)||isGroup(m)||!explorerSectionHasContent(resolveSharedSection(m,sec)))return "";
- return `<details open class="explore-preview-direct memo-v171-section" data-section-state="${esc(JSON.stringify([m.id,sec.id]))}"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span class="explore-preview-title">${esc(sec.title)}</span><button type="button" class="explore-preview-link" data-open-med="${esc(m.id)}" data-hit-section="${esc(sec.id)}" aria-label="Ouvrir ${esc(sec.title)} dans la fiche ${esc(m.name)}">↗</button></summary><div class="memo-v171-section-body">${searchSectionPreview(resolveSharedSection(m,sec))}</div></details>`;
+ return `<details open class="explore-preview-direct memo-v171-section" data-section-state="${esc(JSON.stringify([m.id,sec.id]))}"><summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span class="explore-preview-title">${memo356Heading(sec.title)}</span>${memo255Origin(resolveSharedSection(m,sec))}<button type="button" class="explore-preview-link" data-open-med="${esc(m.id)}" data-hit-section="${esc(sec.id)}" aria-label="Ouvrir ${esc(sec.title)} dans la fiche ${esc(m.name)}">↗</button></summary><div class="memo-v171-section-body">${searchSectionPreview(resolveSharedSection(m,sec))}</div></details>`;
 }
 
 function explorerSearchChildSort(a,b){
@@ -4182,7 +4193,7 @@ function memo243RenderPaths(){
  const categoryButton=(label,value)=>{const b=button(label,()=>{memo243Category=value;renderExplorer();});b.innerHTML=`<span>${esc(label)}</span>${memoV172Chevron(false)}`;b.setAttribute('aria-pressed',String(memo243Category===value));nav.append(b);};
  categoryButton('Toutes les catégories','');cats.forEach(c=>categoryButton(c,c));
  if(!visible.length){const empty=document.createElement('div');empty.className='memo-explorer-empty-results';empty.textContent='Aucune fiche pathologie correspondante.';cards.append(empty);return;}
- const list=document.createElement('ul');list.className='memo2472-path-list';cards.append(list);visible.forEach(m=>{const row=document.createElement('li');row.className='memo2472-path-item';const name=button(m.name||'Nouvelle fiche',()=>{saveLocalDraft();if(admin&&!memo254PublicFilter()&&memo241Drafts.has(m.id)){renderEditor(m.id);memo242Preview(m);}else openMedication(m.id);});name.classList.add('memo247-path-name');row.append(name);if(!memo243Category){const meta=document.createElement('div');meta.className='muted memo2472-path-category';meta.textContent=cat(m);row.append(meta);}list.append(row);});
+ const list=document.createElement('ul');list.className='memo2472-path-list';cards.append(list);visible.forEach(m=>{const row=document.createElement('li');row.className='memo2472-path-item';const name=button(m.name||'Nouvelle fiche',()=>{saveLocalDraft();if(admin&&!memo254PublicFilter()&&memo241Drafts.has(m.id)){renderEditor(m.id);memo242Preview(m);}else openMedication(m.id);});name.classList.add('memo247-path-name');row.append(name);const aliases=searchAliasNames(m.aliases);if(aliases.length){const alias=document.createElement("div");alias.className="memo263-path-alias";alias.textContent=aliases.join(" · ");row.append(alias);}if(!memo243Category){const meta=document.createElement('div');meta.className='muted memo2472-path-category';meta.textContent=cat(m);row.append(meta);}if(query){const tokens=searchQueryTokens(query);const identity=[m.name,...searchAliasNames(m.aliases)].map(searchQueryTokens).filter(ts=>ts.length&&ts.every(t=>tokens.includes(t))).sort((a,b)=>b.length-a.length)[0];const rest=identity?tokens.filter(t=>!identity.includes(t)):[];if(rest.length){const hits=memo256DocumentIndex(m).filter(e=>e.kind==='section'&&!isDocumentationSection({id:e.sectionId,title:e.title})&&rest.every(t=>memo254RubricMatch({id:e.sectionId||'',title:e.title},t)||searchQueryTokens(e.normalizedTitle+' '+e.normalizedBody).some(w=>w===t||(t.length>=3&&w.startsWith(t)))));for(const e of hits){const d=document.createElement('details');d.className='memo263-path-preview';d.open=true;const h=document.createElement('summary');h.textContent=e.title;d.append(h);const body=document.createElement('div');body.innerHTML=e.html||esc(e.body);d.append(body);row.append(d);}}}list.append(row);});
  memo256PaintHighlight(cards,query);
 }
 function renderExplorer(){
@@ -4192,7 +4203,7 @@ function renderExplorer(){
  $('memo243-med').setAttribute('aria-selected',String(!path));$('memo243-path').setAttribute('aria-selected',String(path));
  $('exploreSearch').placeholder=path?'Ex. : ampoule, phlyctène, dermatologie…':'Ex. : amoxicilline, oubli de prise, CIP, conservation…';
  $('exploreView').querySelector('.explore-heading p').textContent=path?'Parcourez les fiches pathologies par catégorie ou recherchez une fiche.':'Parcourez les fiches communes et leurs spécialités associées.';
- if(path){memo243RenderPaths();return;}
+ if(path){$("memo263-filters")?.remove();$("exploreView").classList.remove("memo263-filtered");memo243RenderPaths();return;}
  $('exploreView').querySelector('.memo-explorer-sidebar>h3').textContent='Arborescence';
  $('exploreView').querySelector('.memo-explorer-results>h3').textContent='Résultats de recherche';
  const model=explorerBuildViewModel();
@@ -4210,6 +4221,7 @@ function renderExplorer(){
   sidebar.replaceChildren(...Array.from(cards.childNodes));
  }
  const hasFilters=["exploreClass","exploreIndication","exploreForm","exploreBadge"].some(id=>$(id)?.value);
+ const filterIds=["exploreClass","exploreIndication","exploreForm","exploreBadge"];const chips=document.createElement('div');chips.id='memo263-filters';for(const id of filterIds){const el=$(id);if(!el?.value)continue;const chip=document.createElement('button');chip.type='button';chip.textContent=(el.selectedOptions?.[0]?.textContent||el.value)+' ×';chip.onclick=()=>{el.value='';el.dispatchEvent(new Event('change',{bubbles:true}));};chips.append(chip);} $('memo263-filters')?.remove();if(chips.children.length)$('memoThemeIntro').before(chips);$('exploreView').classList.toggle('memo263-filtered',!!hasFilters&&!query);
  $("exploreView").classList.toggle("memo-explore-idle",!query&&!$("exploreBadge").value);
  if(!query&&!$("exploreBadge").value){
   $("memoThemeIntro").classList.add("hidden");
@@ -4861,7 +4873,7 @@ function searchSectionPreview(sec){
  // Utiliser le moteur de rendu existant pour préserver listes, tableaux,
  // mise en forme et retours à la ligne de la fiche source.
  // L'en-tête est affiché par le résultat lui-même : ne pas répéter le <h3> de la fiche.
- const body=renderSection(sec).replace(/\sid="section-[^"]*"/g,"").replace(/(<section\b[^>]*>)\s*<h3>[^<]*<\/h3>/i,"$1");
+ const template=document.createElement("template");template.innerHTML=renderSection(sec);const root=template.content.querySelector("section");if(root){root.removeAttribute("id");root.querySelectorAll(":scope > h3,:scope > .shared-origin").forEach(e=>e.remove());}const body=template.innerHTML;
  return `<div class="explore-hit-content">${body}</div>`;
 }
 let openedSearchFiche=false;
@@ -5259,7 +5271,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.2.2',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.2.3',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
