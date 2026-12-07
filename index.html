@@ -4683,6 +4683,10 @@ function memo256SearchCore(queryOverride=null){
    const scores=remaining.map(t=>e.normalizedTitle===t?100:searchQueryTokens(e.normalizedTitle).includes(t)?85:memo254RubricMatch({id:e.sectionId||'',title:e.title},t)?70:searchQueryTokens(e.normalizedBody).includes(t)?50:t.length>=3&&searchQueryTokens(e.normalizedTitle).some(w=>w.startsWith(t))?40:t.length>=3&&searchQueryTokens(e.normalizedBody).some(w=>w.startsWith(t))?30:0);
    return scores.every(Boolean)?{...e,score:scores.reduce((a,b)=>a+b,0),highlightTerms:remaining}:null;
   }).filter(Boolean).sort((a,b)=>b.score-a.score);
+  // Retirer les cartes héritées du moteur historique dont la rubrique ne satisfait pas tous les critères documentaires.
+  for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(h.med.id!==m.id||!h.section)continue;
+   if(!matches.some(e=>e.sectionId===h.section.id&&(h.presentation===null||e.presentation===h.presentation)))hits.splice(i,1);
+  }
   if(!matches.length)continue;
   const best=matches[0];const section=best.sectionId?(m.sections||[]).find(x=>x.id===best.sectionId)||null:null;
   const existing=hits.find(x=>x.med.id===m.id&&(best.presentation===null?x.presentation===null: x.presentation===best.presentation||x.mergedPresentationIndexes?.includes(best.presentation)));
@@ -4719,7 +4723,7 @@ function memo256LegacySearch(queryOverride=null){
    (t==="poso"&&combined.includes("posologie"))))return;
   const matchingSections=sections.filter(sec=>{
    const st=norm(sec.id+" "+sec.title+" "+sec.content);
-   return tokens.some(t=>fieldMatch(t,sec)&&(!base.includes(t)||st.includes(t)&&tokens.some(other=>other!==t&&base.includes(other))));
+   return tokens.some(t=>!base.includes(t)&&fieldMatch(t,sec))&&tokens.every(t=>base.includes(t)||fieldMatch(t,sec));
   });
   // Chaque présentation doit satisfaire elle-même les termes spécifiques :
   // ne pas associer artificiellement un dosage d'une présentation au CIP d'une autre.
@@ -5236,7 +5240,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.4.9.2',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.4.10',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
