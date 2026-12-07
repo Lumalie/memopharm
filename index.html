@@ -5103,7 +5103,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.3.8',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.3.9',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
@@ -10683,9 +10683,9 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 :is(#detail,#searchPreview) .memo357-heading .memo356-icon{margin-right:.5em;flex:none}
 :is(#detail,#searchPreview) .memo-v74-rubric>summary>.memo-v74-chevron{margin-left:auto}
 :is(#detail,#searchPreview) .memo-v74-rubric>summary>.memo357-heading~.memo-v74-chevron{margin-left:0}
-:is(#detail,#searchPreview) .section:not(.priority-card):not(.group-glance)>h3{color:var(--memo357-ink,#32694f)!important}
+:is(#detail,#searchPreview) .section:not(.priority-card):not(.group-glance):not(.priority-section):not([id="section-coup-oeil"])>h3{color:var(--memo357-ink,#32694f)!important}
 </style><style id="memo358-finitions">
-:is(#detail,#searchPreview) .group-glance h3,:is(#detail,#searchPreview) .group-glance .section>h3{color:#32694f!important}
+:is(#detail,#searchPreview) .group-glance h3,:is(#detail,#searchPreview) .group-glance .section>h3,:is(#detail,#searchPreview) [id="section-coup-oeil"]>h3{color:#32694f!important}
 #detail .memo358-fold{display:flex;justify-content:flex-end;margin:8px 0 2px}
 #detail .memo358-fold button{background:transparent;border:0;color:var(--memo357-ink,#32694f);font-size:12px;padding:5px 8px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 #detail .memo358-fold button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
