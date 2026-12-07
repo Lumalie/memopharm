@@ -3387,6 +3387,13 @@ function indicationTags(m){
 // Attention : en mode public, Supabase RLS ne transmet que les lignes « published ».
 // Le repli sur la publication du parent ne s’applique qu’aux lignes déjà chargées.
 function publicMeds(){
+ if(typeof memo256SearchScope!=='undefined'&&memo256SearchScope){
+  if(!memo256SearchScope.publicList)memo256SearchScope.publicList=memo256PublicMedsCore();
+  return memo256SearchScope.publicList.slice();
+ }
+ return memo256PublicMedsCore();
+}
+function memo256PublicMedsCore(){
  // Les variantes restent des composants techniques de leur molécule :
  // on exclut les anciens dosages autonomes, mais pas les variantes rattachées.
  const publishedMoleculeIds=new Set(meds.filter(m=>isMolecule(m)&&m.published).map(m=>String(m.id)));
@@ -4580,7 +4587,11 @@ function memo252Norm(value){return norm(value??'').replace(/[‐‑‒–—−-
 function searchAliasNames(value){
  return [...new Set(arrayOrSingleton(value).filter(x=>typeof x==='string').flatMap(x=>[x,...splitCommaList(x)]).filter(x=>x.trim()))];
 }
-function searchQueryTokens(value){return memo252Norm(value).split(' ').filter(Boolean);}
+function searchQueryTokens(value){
+ const cache=typeof memo256SearchScope!=='undefined'&&memo256SearchScope?.tokens;
+ if(!cache)return memo252Norm(value).split(' ').filter(Boolean);
+ const key=String(value??'');if(!cache.has(key))cache.set(key,memo252Norm(value).split(' ').filter(Boolean));return cache.get(key).slice();
+}
 function memo254PathSearch(m,q){
  const tokens=searchQueryTokens(q),hay=memo252Norm([m.name,m.aliases,m.category].join(' '));
  const remaining=tokens.filter(t=>!hay.includes(t));
@@ -4629,7 +4640,15 @@ function memo243Label(m,p=null){return p?[p.dosage||m.dosage,p.form||m.form,p.na
 function memo243FieldText(p){return [p.showSplit===true?"fractionnement":"",p.showCrush===true?"ecrasement":"",p.showOpen===true?"ouverture":""].join(" ");}
 function memo243JoinLabel(name,dose,form){const n=norm(name);return [name,dose&&!(memo243Criteria(dose).explicit?memo243Matches(memo243Criteria(dose),name):n.includes(norm(dose)))?dose:""].filter(Boolean).join(" ")+(form&&!n.includes(norm(form))?" — "+form:"");}
 // V256.1.4: enrichissement documentaire des résultats, identité explicite requise.
-function getSearchMatches(queryOverride=null){
+// Cache limité à une opération synchrone : aucune donnée périmée entre deux recherches.
+var memo256SearchScope=null;
+function memo256ScopedSearch(fn){
+ if(memo256SearchScope)return fn();
+ memo256SearchScope={publicList:null,index:new Map(),tokens:new Map()};
+ try{return fn();}finally{memo256SearchScope=null;}
+}
+function getSearchMatches(queryOverride=null){return memo256ScopedSearch(()=>memo256SearchCore(queryOverride));}
+function memo256SearchCore(queryOverride=null){
  const query=queryOverride===null?$("search").value.trim():queryOverride;
  const q=memo252Norm(query),criteria=memo243Criteria(q),tokens=searchQueryTokens(criteria.remaining);
  const legacy=memo256LegacySearch(queryOverride), hits=[...legacy];
@@ -4668,7 +4687,7 @@ function memo256LegacySearch(queryOverride=null){
  publicList.filter(m=>!isVariantFiche(m)).forEach(m=>{
   const base=norm([displayMedName(m),m.name,m.dosage,m.dci,m.parent_dci,m.category,m.aliases,...(isMolecule(m)?(m.sections||[]).flatMap(sec=>sec.princepsNames||[]):[]),...indicationTags(m),...explorerClasses(m),...medicationForms(m),...(isGroup(m)?["fiche groupe","groupe therapeutique","famille de medicaments"]:[])].join(" "));
   const presentations=specialtyItems(m);
-  const presText=x=>norm([x.name,x.p.dosage,x.p.lab,x.p.lab?"laboratoire":"",x.p.form,x.p.cip,...cipConditionnements(x.p).flatMap(c=>[c.cip,c.pack]),cipConditionnements(x.p).length?"cip":"",x.p.cis,x.p.cis?"cis":"",x.p.description,x.p.marking,memo243FieldText(x.p)].join(" "));
+  const presCache=new Map();const presText=x=>{if(presCache.has(x))return presCache.get(x);const value=norm([x.name,x.p.dosage,x.p.lab,x.p.lab?"laboratoire":"",x.p.form,x.p.cip,...cipConditionnements(x.p).flatMap(c=>[c.cip,c.pack]),cipConditionnements(x.p).length?"cip":"",x.p.cis,x.p.cis?"cis":"",x.p.description,x.p.marking,memo243FieldText(x.p)].join(" "));presCache.set(x,value);return value;};
   const sections=(m.sections||[]).filter(x=>x.enabled!==false).map(x=>resolveSharedSection(m,x)).filter(x=>!x.sharedError);
   const secText=norm(sections.map(x=>x.id+" "+x.title+" "+x.content).join(" "));
   // V110 : les dosages et rubriques des fiches enfants doivent aussi être indexés
@@ -5140,6 +5159,11 @@ function memo254Allowed(){return !!(admin&&currentUser);}
 function memo254Reset(){memo254Enabled=false;memo254Reports=[];memo254Current=null;}
 // V256.1.2 — index documentaire expérimental, sans effet sur le classement.
 function memo256DocumentIndex(m){
+ const cache=memo256SearchScope?.index;
+ if(!cache)return memo256DocumentIndexCore(m);
+ if(!cache.has(m))cache.set(m,memo256DocumentIndexCore(m));return cache.get(m);
+}
+function memo256DocumentIndexCore(m){
  if(!m||!(publicMeds().includes(m)||(isPathologyFiche(m)&&memo245Visible(m))))return [];
  const entries=[];
  const add=(kind,title,body,sectionId,presentation,sourceId,html)=>{
@@ -5191,7 +5215,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.4.4.1',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.4.6',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
