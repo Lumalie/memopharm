@@ -2542,7 +2542,16 @@ body:has(#detail .memo255-nav) #detail .memo255-inactive, body:has(#detail .memo
 #detail .priority-advice > .memo-edit-rubric{position:absolute;top:10px;right:10px;margin:0!important}
 #detail .memo255-nav ~ #molecule-general > summary{display:none!important}
 #detail .memo255-nav ~ #molecule-general > .group-glance,#detail .memo255-nav ~ #molecule-general > .priority-advice{margin:12px 0}
-</style><style>.memo255-origin{margin-left:auto;display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;background:var(--group-bg,#eee8f5);color:var(--group-fg,#76539c);font-size:.78rem;font-weight:600;text-decoration:none;max-width:45%;overflow-wrap:anywhere}.memo255-origin:hover{text-decoration:underline}</style><style>.memo255-inherit-editor{margin:12px 0;padding:10px;border:1px solid #d6e5df;border-radius:8px;background:#f4f8f6}.memo255-inherit-editor select{width:100%}.memo255-inherit-editor p{margin:6px 0 0}</style><style>.memo2552-nav{background:var(--group-bg);border-color:var(--group-border)}.memo2552-nav button{color:var(--group-fg);border-color:var(--group-border)}.memo2552-nav button[aria-pressed=true]{background:var(--group-bg);color:var(--group-fg);border-color:var(--group-fg)}.memo2552-related{display:block;margin:8px 0}.memo2552-panel{margin:12px 0}</style></head>
+</style><style>.memo255-origin{margin-left:auto;display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;background:var(--group-bg,#eee8f5);color:var(--group-fg,#76539c);font-size:.78rem;font-weight:600;text-decoration:none;max-width:45%;overflow-wrap:anywhere}.memo255-origin:hover{text-decoration:underline}</style><style>.memo255-inherit-editor{margin:12px 0;padding:10px;border:1px solid #d6e5df;border-radius:8px;background:#f4f8f6}.memo255-inherit-editor select{width:100%}.memo255-inherit-editor p{margin:6px 0 0}</style><style>.memo2552-nav{background:var(--group-bg);border-color:var(--group-border)}.memo2552-nav button{color:var(--group-fg);border-color:var(--group-border)}.memo2552-nav button[aria-pressed=true]{background:var(--group-bg);color:var(--group-fg);border-color:var(--group-fg)}.memo2552-related{display:block;margin:8px 0}.memo2552-panel{margin:12px 0}</style><style>
+#detail .memo255-nav{display:flex;flex-wrap:wrap;gap:0;margin:18px 0 16px;padding:0;background:transparent!important;border:0!important;border-radius:0;box-shadow:none!important}
+#detail .memo255-nav button{flex:1 1 145px;min-height:44px;padding:10px 8px 12px;background:transparent!important;color:var(--group-fg,#216b60);border:0!important;border-bottom:3px solid var(--group-border,#e3ebe7)!important;border-radius:0!important;box-shadow:none!important;font-weight:500;opacity:.82}
+#detail .memo255-nav button[aria-pressed=true]{border-bottom-color:var(--group-fg,#216b60)!important;font-weight:700;opacity:1}
+#detail .memo255-nav button:hover{background:var(--group-bg,#f1f7f4)!important;opacity:1}
+#detail .memo255-nav button:focus-visible{outline:2px solid var(--group-fg,#216b60);outline-offset:-4px}
+#detail:has(.memo255-nav) #molecule-presentations>summary,#detail:has(.memo255-nav) #presentations-details>summary,#detail:has(.memo255-nav) #molecule-general>summary{display:none!important}
+#detail:has(.memo255-nav) #molecule-presentations,#detail:has(.memo255-nav) #molecule-general{border:0!important;box-shadow:none!important;background:transparent!important}
+.priority-card>.memo255-origin,.group-glance>.memo255-origin{margin:6px 0 0;max-width:100%}
+</style></head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -4800,10 +4809,11 @@ function prepareFicheRenderSections(m,{pathology=false}={}){
  const glance=sections.find(s=>s.id==='coup-oeil');
  const advice=sections.find(s=>s.id==='conseils-comptoir');
  const remaining=sections.filter(s=>s!==alert&&s!==glance&&s!==advice);
- return {sections,alert,glance,advice,remaining};
+ const resolvePriority=s=>s?resolveSharedSection(m,s):s;
+ return {sections,alert:resolvePriority(alert),glance:resolvePriority(glance),advice:resolvePriority(advice),remaining};
 }
 function renderMedicationPriorityCard(sec,cls,target=null){
- return sec&&String(sec.content||"").trim()?`<div class="${cls}">${renderPrioritySection(sec,target)}</div>`:"";
+ return sec&&String(sec.content||"").trim()?`<div class="${cls}">${renderPrioritySection(sec,target)}${memo255Origin(sec)}</div>`:"";
 }
 
 function previewSearchResult(item){
@@ -5072,7 +5082,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.2',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.3.1',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
@@ -5605,7 +5615,7 @@ function memo255SpecialtyNav(m,targetSectionId,targetPresentationIndex,targetDos
  }
  general.after(safety);
  if(!safety.children.length)safety.textContent='Aucune rubrique de sécurité renseignée dans cette fiche.';
- const nav=document.createElement('nav');nav.className='memo255-nav';nav.setAttribute('aria-label','Navigation de la fiche spécialité');
+ const nav=document.createElement('nav');nav.className='memo255-nav';nav.style.cssText=entityTreeStyle(m);nav.setAttribute('aria-label','Navigation de la fiche spécialité');
  const glance=root.querySelector(":scope > .group-glance"), advice=root.querySelector(":scope > .priority-advice");
  (glance||advice||general).before(nav);
  for(const card of [advice,glance])if(card)general.prepend(card);
@@ -8996,7 +9006,7 @@ function memoSectionIsPlaceholder(section){
 }
 // V255.1.1 — Suggestions explicites, sans copie du contenu.
 function memo255InheritanceOptions(m,sec){
- if(!isSpecialiteFiche(m)||isDocumentationSection(sec)||['alerte-delivrance','coup-oeil','conseils-comptoir'].includes(sec.id))return '';
+ if(!isSpecialiteFiche(m)||isDocumentationSection(sec))return '';
  const visible=publicMeds(), parents=[], seen=new Set([String(m.id)]);
  let parent=memo224NavigationMolecule(m)||ficheParent(m,visible);
  while(parent&&!seen.has(String(parent.id))){seen.add(String(parent.id));if(visible.some(x=>String(x.id)===String(parent.id)))parents.push(parent);parent=ficheParent(parent,visible);}
