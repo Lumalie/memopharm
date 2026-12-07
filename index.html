@@ -2542,7 +2542,7 @@ body:has(#detail .memo255-nav) #detail .memo255-inactive, body:has(#detail .memo
 #detail .priority-advice > .memo-edit-rubric{position:absolute;top:10px;right:10px;margin:0!important}
 #detail .memo255-nav ~ #molecule-general > summary{display:none!important}
 #detail .memo255-nav ~ #molecule-general > .group-glance,#detail .memo255-nav ~ #molecule-general > .priority-advice{margin:12px 0}
-</style><style>.memo255-origin{margin-left:auto;display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;background:var(--group-bg,#eee8f5);color:var(--group-fg,#76539c);font-size:.78rem;font-weight:600;text-decoration:none;max-width:45%;overflow-wrap:anywhere}.memo255-origin:hover{text-decoration:underline}</style><style>.memo255-inherit-editor{margin:12px 0;padding:10px;border:1px solid #d6e5df;border-radius:8px;background:#f4f8f6}.memo255-inherit-editor select{width:100%}.memo255-inherit-editor p{margin:6px 0 0}</style></head>
+</style><style>.memo255-origin{margin-left:auto;display:inline-flex;align-items:center;padding:3px 8px;border-radius:6px;background:var(--group-bg,#eee8f5);color:var(--group-fg,#76539c);font-size:.78rem;font-weight:600;text-decoration:none;max-width:45%;overflow-wrap:anywhere}.memo255-origin:hover{text-decoration:underline}</style><style>.memo255-inherit-editor{margin:12px 0;padding:10px;border:1px solid #d6e5df;border-radius:8px;background:#f4f8f6}.memo255-inherit-editor select{width:100%}.memo255-inherit-editor p{margin:6px 0 0}</style><style>.memo2552-nav{background:var(--group-bg);border-color:var(--group-border)}.memo2552-nav button{color:var(--group-fg);border-color:var(--group-border)}.memo2552-nav button[aria-pressed=true]{background:var(--group-bg);color:var(--group-fg);border-color:var(--group-fg)}.memo2552-related{display:block;margin:8px 0}.memo2552-panel{margin:12px 0}</style></head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -5072,7 +5072,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.1.1',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'255.2',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
@@ -5521,7 +5521,7 @@ function memo255Origin(s){
 function memo246Rubric(sec,target=null,path=false){return `<details class="memo-v74-rubric" data-memo246-section="${esc(sec.id)}" open><summary>${esc(path?memo246Title(sec):sec.title||'Information')}<span class="memo-v74-chevron" aria-hidden="true"></span></summary><div class="memo-v74-rubric-content">${renderSection(sec,target)}</div></details>`;}
 function memo246Priority(sec,cls){if(!sec)return '';const title=memo246Title(sec);const body=renderPrioritySection({...sec,title});return `<div class="${cls} memo246-priority" data-memo246-section="${esc(sec.id)}">${sec.id==='coup-oeil'&&body.includes('<h3>')?'':`<h3>${esc(title)}</h3>`}${body}</div>`;}
 function memo245Links(m){const targets=isPathologyFiche(m)?memo245Candidates().filter(x=>memo245Ids(m).includes(String(x.id))):meds.filter(x=>isPathologyFiche(x)&&memo245Visible(x)&&memo245Ids(x).includes(String(m.id)));if(!targets.length)return '';return `<details class="memo-v74-rubric memo245-links" open><summary>🔗 ${isPathologyFiche(m)?'Fiches thérapeutiques associées':'Pathologies associées'}<span class="memo-v74-chevron"></span></summary><div class="memo-v74-rubric-content"><p class="muted">Liens documentaires, sans recommandation automatique de traitement.</p><div class="memo246-related-grid">${targets.map(x=>{const kind=isPathologyFiche(x)?'path':isGroup(x)?'group':isMolecule(x)?'molecule':'specialty';const labels={path:'Fiche pathologie',group:'Fiche groupe',molecule:'Fiche molécule / association',specialty:'Fiche spécialité'};return `<a class="memo246-related ${kind}" href="?fiche=${encodeURIComponent(x.id)}" data-v190-fiche="${esc(x.id)}" title="${esc(labels[kind])}" aria-label="${esc(x.name)} — ${esc(labels[kind])}"><span aria-hidden="true">${kind==='path'?'<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></svg>':kind==='group'?'<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>':'<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>'}</span><span><strong>${esc(x.name)}</strong></span><span aria-hidden="true">›</span></a>`;}).join('')}</div></div></details>`;}
-function memo242Preview(m,saved=false){
+function memo242Preview(m,saved=false,targetSectionId=null){
  const root=$('detail'),editor=$('editor'),slot=$('memo-combined-sources-slot');
  delete root.dataset.memoRenderedMoleculeId;
  if(slot){slot.innerHTML='';slot.classList.add('hidden');}
@@ -5533,6 +5533,7 @@ function memo242Preview(m,saved=false){
  root.querySelectorAll('.memo245-links a').forEach(a=>a.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();openMedication(a.dataset.v190Fiche);});
  editor.classList.add('hidden');root.classList.remove('hidden');
  if($('memo242-return'))$('memo242-return').onclick=()=>{root.classList.add('hidden');editor.classList.remove('hidden');};
+ memo2552OtherNav(m,targetSectionId,!saved);
  if(saved&&admin){$('editBtn').onclick=()=>renderEditor(m.id);$('deleteFicheBtn').onclick=()=>deleteMed(m.id);root.querySelectorAll('[data-memo246-section]').forEach(el=>{const sec=sections.find(s=>String(s.id)===el.dataset.memo246Section);const host=el.querySelector('summary,h3');if(sec&&host)memoAppendRubricEdit(host,m,sec);});}
 }
 function memo249Preview(m){
@@ -5559,6 +5560,41 @@ function memo249Preview(m){
  }catch(err){restore();console.error(err);toast('Prévisualisation impossible : '+(err.message||err));}
 }
 const memo255Tabs=new Map();
+function memo2552Nav(m,host,panels,anchor,target=null,preview=false){
+ panels=panels.filter(x=>x[2]); if(!panels.length||!anchor)return;
+ const nav=document.createElement('nav');nav.className='memo255-nav memo2552-nav';nav.setAttribute('aria-label','Navigation de la fiche');
+ nav.style.cssText=isPathologyFiche(m)?'--group-bg:#f3e5ef;--group-fg:#99618a;--group-border:#dcb8cc':entityTreeStyle(m);
+ anchor.before(nav);
+ function activate(key){if(!panels.some(x=>x[0]===key))key=panels[0][0];if(!preview)memo255Tabs.set(String(m.id),key);for(const [id,label,node] of panels){node.classList.toggle('memo255-inactive',id!==key);if(id===key&&node.tagName==='DETAILS')node.open=true;nav.querySelector('[data-memo255="'+id+'"]').setAttribute('aria-pressed',String(id===key));}}
+ for(const [id,label] of panels){const b=document.createElement('button');b.type='button';b.dataset.memo255=id;b.textContent=label;b.onclick=()=>activate(id);nav.append(b);}
+ activate(panels.find(x=>target&&x[2].contains(target))?.[0]||(preview?null:memo255Tabs.get(String(m.id)))||panels[0][0]);
+}
+function memo2552OtherNav(m,targetSectionId,preview=false){
+ const root=$('detail'),path=isPathologyFiche(m),host=path?root.querySelector('.memo246-path'):root;
+ const general=host?.querySelector(':scope > .memo-v196-direct');if(!general)return;
+ const target=targetSectionId?host.querySelector('#section-'+CSS.escape(targetSectionId)):null;
+ const glance=host.querySelector(':scope > .group-glance'),advice=host.querySelector(':scope > .priority-advice');
+ const anchor=glance||advice||general;const marker=document.createElement('span');anchor.before(marker);
+ const panels=[]; const make=(id,label)=>{const node=document.createElement('div');node.className='memo2552-panel';general.after(node);panels.push([id,label,node]);return node;};
+ if(path){
+  panels.push(['general','Comprendre',general]);
+  const recognize=make('recognize','Reconnaître'),treat=make('treat','Prise en charge'),follow=make('follow','Conseils & prévention');
+  for(const rubric of [...general.querySelectorAll(':scope > .memo-v74-rubric')]){const id=rubric.dataset.memo246Section;if(id==='path-reconnaitre')recognize.append(rubric);else if(id==='path-traitement')treat.append(rubric);else if(id==='path-suivi'||id==='conseils-comptoir')follow.append(rubric);}
+  if(advice)follow.prepend(advice);
+  const links=host.querySelector(':scope > .memo245-links');if(links)treat.append(links);
+ }else{
+  panels.push(['general','Informations générales',general]);const safety=make('safety','Sécurité & interactions');
+  for(const rubric of [...general.querySelectorAll(':scope > .memo-v74-rubric')]){if(/^(securite|interactions|contre-indications|precautions|effets-indesirables|grossesse|allaitement)$/.test(rubric.dataset.memo246Section||''))safety.append(rubric);}
+  if(advice)general.prepend(advice);
+  if(isMolecule(m)){const related=make('related','Spécialités');const list=publicMeds().filter(x=>isSpecialiteFiche(x)&&String(memo224NavigationMolecule(x)?.id)===String(m.id));for(const x of list){const b=document.createElement('button');b.type='button';b.className='memo2552-related';b.textContent=displayMedName(x);b.onclick=()=>openMedication(x.id);related.append(b);}}
+ }
+ // Insert before moving the original anchor into a panel.
+ 
+ if(glance)general.prepend(glance);
+ const sources=path?host.querySelector(':scope > .memo-combined-sources'):$('memo-combined-sources-slot');if(sources&&!sources.classList.contains('hidden'))panels.push(['sources','Sources & références',sources]);
+ for(const [id,label,node] of panels)if(!node.children.length){const p=document.createElement('p');p.className='muted';p.textContent='Aucune rubrique renseignée dans cet espace.';node.append(p);}
+ memo2552Nav(m,host,panels,marker,target,preview);marker.remove();
+}
 function memo255SpecialtyNav(m,targetSectionId,targetPresentationIndex,targetDosageId,preview=false){
  const root=$('detail'), general=root.querySelector('#molecule-general'), pres=root.querySelector(':scope > #molecule-presentations, :scope > #presentations-details'), sources=$('memo-combined-sources-slot');
  if(!general)return;
@@ -5589,7 +5625,7 @@ function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDo
  const m=previewModel||meds.find(x=>x.id===selectedId);
  $("detail").classList.remove("hidden");$("editor").classList.add("hidden");
  if(!m){$("detail").innerHTML='<div class="empty">Aucune fiche ne correspond à cette recherche.</div>';return}
- if(isPathologyFiche(m)){if(!admin&&!m.published){$("detail").textContent="Fiche non disponible.";return;}memo242Preview(m,true);return;}
+ if(isPathologyFiche(m)){if(!admin&&!m.published){$("detail").textContent="Fiche non disponible.";return;}memo242Preview(m,true,targetSectionId);return;}
  $("detail").dataset.memoRenderedMoleculeId=String(m.id);
  memoSetupDetailCips();
  
@@ -5774,7 +5810,7 @@ function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDo
   };
  });
  if(targetPresentationIndex!==null&&!targetSectionId&&!isSpecialiteFiche(m)){const details=$("presentations-details");if(details){details.open=true;const choice=$("presentation-choice");if(choice&&m.presentations?.[targetPresentationIndex]){memoSetViewChoice(m.id,{presentation:targetPresentationIndex});choice.value=String(targetPresentationIndex);$("presentation-info").innerHTML=presentationInfo(m.presentations[targetPresentationIndex],m);memoWireBadgeClicks($("presentation-info"))}requestAnimationFrame(()=>details.scrollIntoView({behavior:"smooth",block:"start"}))}}
- if(isSpecialiteFiche(m))memo255SpecialtyNav(m,targetSectionId,targetPresentationIndex,targetDosageId,!!previewModel);
+ if(isSpecialiteFiche(m))memo255SpecialtyNav(m,targetSectionId,targetPresentationIndex,targetDosageId,!!previewModel);else if(isMolecule(m)||isGroup(m))memo2552OtherNav(m,targetSectionId,!!previewModel);
  if(targetDosageId&&!targetSectionId){
   memoJumpVariantPresentations(m.id);
  }
