@@ -2584,7 +2584,21 @@ main:has(> #exploreView:not(.hidden).memo263-filtered){width:100%;max-width:1580
 #exploreView.memo243-path .memo263-path-preview>summary{color:#88466f}
 #exploreView.memo243-path .memo263-path-preview .memo356-icon{width:16px!important;height:16px!important}
 @media(max-width:700px){#exploreView.memo263-filtered:not(.memo-explore-idle) .memo-explorer-split{grid-template-columns:minmax(0,1fr)}}
-</style></head>
+</style><style id="memo-layout-refine">
+:is(#equivView,#excView,#sourcesView,#glossView,#memoDocsView,#memoTrashView) .explore-heading{padding:18px 0 8px!important;margin:0 0 8px!important}
+:is(#equivView,#excView,#sourcesView,#glossView,#memoDocsView,#memoTrashView) .explore-heading p,.home-hero p{margin:8px 0!important}
+:is(#equivView,#excView,#sourcesView,#glossView,#memoDocsView,#memoTrashView) .explore-heading h2{margin-top:0!important}
+.home-hero{padding:18px 8px 8px!important;margin:0 0 8px!important}
+.memo-admin-strip{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap;border-top:1px solid #ffffff30;padding:7px 0 0;color:#e3eee8}
+.memo-admin-strip:has(#memo254HomeSwitch[hidden]):has(#memo254Scope[hidden]){display:none!important}
+#memo254HomeSwitch{width:auto!important;flex:none!important;margin:0!important;padding:7px 12px!important;background:#ffffff12!important;color:#fff!important;border:1px solid #ffffff50!important;border-radius:8px!important}
+#memo254Scope{margin:0!important;gap:8px!important;cursor:pointer;white-space:normal!important}
+#memo254ScopeCheck{appearance:none;width:32px!important;height:18px!important;flex:0 0 32px;margin:0!important;padding:0!important;border:1px solid #b0c9bb;border-radius:20px;background:#627d70;position:relative;cursor:pointer}
+#memo254ScopeCheck:before{content:'';position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:white}
+#memo254ScopeCheck:checked{background:#31865e}#memo254ScopeCheck:checked:before{left:16px}#memo254ScopeCheck:focus-visible{outline:2px solid white;outline-offset:3px}
+.memo-reg-group{border:1px solid var(--line,#dce5df);border-radius:10px;background:var(--surface,#fff);min-width:0;align-self:start;overflow:hidden}.memo-reg-group>summary{cursor:pointer;padding:12px;list-style:none;display:grid;gap:5px;color:var(--ink,#26352e)}.memo-reg-group>summary:after{content:'⌄';grid-row:1;grid-column:2;justify-self:end}.memo-reg-group[open]>summary:after{content:'⌃'}.memo-reg-group>summary small,.memo-reg-group>summary span{grid-column:1/-1;color:var(--muted,#60766a);font-size:.78rem}.memo-reg-group>div{padding:5px;display:grid;gap:5px}.memo-reg-group>summary::-webkit-details-marker{display:none}
+</style>
+</head>
 <body>
 <header><div class="wrap">
   <div class="topline">
@@ -2596,10 +2610,11 @@ main:has(> #exploreView:not(.hidden).memo263-filtered){width:100%;max-width:1580
     <div class="brand-slogan">Les bonnes infos, au bon moment.</div>
   </div>
 </a>
-    <div id="headerSearchSlot" class="header-search-slot"></div><button type="button" id="memo254HomeSwitch" hidden onclick="memo254SwitchHome()">Accueil recherche</button><label id="memo254Scope" hidden title="Simuler le filtre de publication local, sans changer les droits"><input id="memo254ScopeCheck" type="checkbox" onchange="memo254SetPublishedOnly(this.checked)"> Fiches publiées uniquement</label>
+    <div id="headerSearchSlot" class="header-search-slot"></div>
     <div class="header-action-stack"><div class="header-actions"><button id="excNav" type="button" title="Comparer les excipients des spécialités de même dosage et forme">Excipients</button><button type="button" id="memoGlossNav">Glossaire</button><button type="button" id="memoDocsNav">Documents</button><button id="equivNav" type="button" title="Rechercher une correspondance entre un nom commercial et une DCI">Équivalences</button><button id="exploreNav" type="button">Explorer</button><button id="sourcesNav" type="button">Sources</button><button id="loginBtn" type="button" class="admin-lock" title="Administration (Ctrl + Alt + A)" aria-label="Connexion administrateur" aria-keyshortcuts="Control+Alt+A"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="10" width="17" height="11.5" rx="2.5"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3"/><path d="M12 15.1v2.9"/><circle cx="12" cy="14.8" r="1" fill="currentColor" stroke="none"/></svg></button><button id="logoutBtn" type="button" class="header-logout hidden">Déconnexion</button><div class="header-admin-actions hidden" id="headerAdminActions"><details class="header-json-menu" id="headerJsonMenu"><summary>Sauvegardes <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="memo-backup-chevron" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg></summary><div class="header-json-items"><button id="exportBtn" type="button">Exporter JSON</button><button id="memoTrashNav" type="button">Corbeille</button><button id="importBtn" type="button">Importer JSON</button></div></details><input type="file" id="importFile" accept=".json,application/json" class="hidden"></div></div>
   </div>
 
+<div class="memo-admin-strip"><button type="button" id="memo254HomeSwitch" hidden onclick="memo254SwitchHome()">Accueil recherche</button><label id="memo254Scope" hidden title="Simuler le filtre de publication local, sans changer les droits"><input id="memo254ScopeCheck" type="checkbox" onchange="memo254SetPublishedOnly(this.checked)"> Fiches publiées uniquement</label></div>
 </div></header>
 <main>
 
@@ -3634,7 +3649,7 @@ function memoRenderThemeList(entries,kind){
  const push=(med,index,title,subtitle)=>{
   const key=String(med.id)+":"+(index===null?"general":index);
   if(seen.has(key))return;
-  seen.add(key);items.push({id:med.id,index,title,subtitle});
+  seen.add(key);items.push({id:med.id,index,title,subtitle,med});
  };
  for(const root of roots.values()){
   const descendants=all.filter(x=>String(moleculeParentId(x)||"")===String(root.id));
@@ -3671,9 +3686,25 @@ function memoRenderThemeList(entries,kind){
   }
  }
  items.sort((a,b)=>a.title.localeCompare(b.title,"fr"));
+ const renderItem=x=>`<button type="button" class="memo-theme-item" data-open-med="${esc(x.id)}" ${x.index!==null?`data-open-pres="${x.index}"`:""}><span><strong>${esc(x.title)}</strong><small>${esc(x.subtitle)}</small></span><span class="memo-theme-arrow" aria-hidden="true">›</span></button>`;
+ const grouped=kind==="listI"||kind==="listII";
+ const groups=new Map();
+ if(grouped)for(const x of items){
+  const m=x.med,p=m.presentations?.[x.index]||{},root=byId.get(String(moleculeParentId(m)||""));
+  const rows=m.sections?.[0]?.memo215Composition||ingredientInfo(m)?.entries||[];
+  const names=(rows.length?rows.map(r=>r.name):splitDci(m.dci||m.parent_dci||root?.name||(isMolecule(m)?m.name:""))).filter(Boolean);
+  const dose=String(p.dosage||m.dosage||rows.map(r=>r.dose).filter(Boolean).join(" / ")).trim();
+  const form=String(p.form||m.form||m.sections?.[0]?.dciForm||"").trim();
+  const route=String(p.route||p.voie||m.route||m.voie||"").trim();
+  const signature=rows.map(r=>[norm(r.name),memoV180DoseNorm(r.dose||""),norm(r.salt||""),memoV180DoseNorm(r.saltDose||"")]).sort((a,b)=>a[0].localeCompare(b[0]));
+  const key=names.length&&dose&&form?JSON.stringify([names.map(norm).sort(),memoV180DoseNorm(dose),norm(form),norm(route),signature]):JSON.stringify([x.id,x.index]);
+  if(!groups.has(key))groups.set(key,{title:names.join(" + ")||x.title,subtitle:[dose,form,route].filter(Boolean).join(" · ")||x.subtitle,items:[]});
+  groups.get(key).items.push(x);
+ }
+ const sorted=[...groups.values()].sort((a,b)=>a.title.localeCompare(b.title,"fr")||a.subtitle.localeCompare(b.subtitle,"fr",{numeric:true}));
  intro.classList.remove("hidden");
- intro.innerHTML=`<h3>${esc(meta.title)}</h3><p>${esc(meta.description)} ${items.length} résultat${items.length===1?"":"s"} dans les fiches renseignées. Les résultats hérités sont regroupés au niveau le plus haut. Cette liste n'est pas exhaustive et ne remplace pas une source réglementaire officielle.</p>`;
- $("exploreCards").innerHTML=items.length?`<div class="memo-theme-list">${items.map(x=>`<button type="button" class="memo-theme-item" data-open-med="${esc(x.id)}" ${x.index!==null?`data-open-pres="${x.index}"`:""}><span><strong>${esc(x.title)}</strong><small>${esc(x.subtitle)}</small></span><span class="memo-theme-arrow" aria-hidden="true">›</span></button>`).join("")}</div>`:'<div class="memo-theme-empty">Aucune fiche renseignée avec cette caractéristique pour le moment.</div>';
+ intro.innerHTML=`<h3>${esc(meta.title)}</h3><p>${esc(meta.description)} ${grouped?`${groups.size} groupe(s) · ${items.length} spécialité(s) renseignée(s).`:`${items.length} résultat(s) dans les fiches renseignées.`} Cette liste n'est pas exhaustive et ne remplace pas une source réglementaire officielle.</p>`;
+ $("exploreCards").innerHTML=items.length?`<div class="memo-theme-list">${grouped?sorted.map(g=>`<details class="memo-reg-group"><summary><strong>${esc(g.title)}</strong><small>${esc(g.subtitle)}</small><span>${g.items.length} spécialité(s)</span></summary><div>${g.items.map(renderItem).join("")}</div></details>`).join(""):items.map(renderItem).join("")}</div>`:'<div class="memo-theme-empty">Aucune fiche renseignée avec cette caractéristique pour le moment.</div>';
  $("exploreCards").querySelectorAll("[data-open-med]").forEach(b=>b.onclick=e=>openExplorerResult(e,b,b.hasAttribute("data-open-pres")?Number(b.dataset.openPres):null));
  return true;
 }
