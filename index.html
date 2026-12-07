@@ -3406,7 +3406,7 @@ function memo256PublicMedsCore(){
   return dosageRecord&&publishedMoleculeIds.has(parentId);
  });
 }
-// V256.1.6 : même périmètre de consultation pour les liens et les résultats.
+// V256.2.1 : même périmètre de consultation pour les liens et les résultats.
 function memo256CanConsult(m){return !!m&&(isPathologyFiche(m)?memo245Visible(m):publicMeds().includes(m));}
 function specialtyItems(m){
  return (m.presentations||[]).map((p,i)=>({p,i,name:(p.name||m.name||"").trim()})).filter(x=>x.name);
@@ -4012,11 +4012,14 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
  // Les liens molécule/dosage sont conservés : seul l'ordre d'affichage change.
  const explorerRank=m=>isGroup(m)?0:isMolecule(m)?1:isSpecialiteFiche(m)?3:2;
  const sortExplorer=(a,b)=>explorerRank(a)-explorerRank(b)||sortNames(a,b);
- const treeParent=m=>memo215TreeParent(m);
+ const parentCache=new Map();const treeParent=m=>{if(!parentCache.has(m.id))parentCache.set(m.id,memo215TreeParent(m));return parentCache.get(m.id);};
  const explorerMatchedIds=new Set(filtered.map(m=>String(m.id)));
  const explorerContextIds=new Set(explorerMatchedIds);
  if(query){for(const m of filtered){let parent=treeParent(m),seen=new Set([String(m.id)]);while(parent&&!seen.has(String(parent))){seen.add(String(parent));const ancestor=visibleById.get(String(parent));if(!ancestor)break;explorerContextIds.add(String(ancestor.id));parent=treeParent(ancestor);}}}
- const childrenOf=id=>visible.filter(m=>String(treeParent(m))===String(id)&&(!query||explorerContextIds.has(String(m.id)))).sort(sortExplorer);
+ const childrenByParent=new Map();
+ for(const m of visible){if(query&&!explorerContextIds.has(String(m.id)))continue;const id=String(treeParent(m));if(!childrenByParent.has(id))childrenByParent.set(id,[]);childrenByParent.get(id).push(m);}
+ for(const children of childrenByParent.values())children.sort(sortExplorer);
+ const childrenOf=id=>childrenByParent.get(String(id))||[];
  const rootEntries=visible.filter(m=>(!visibleById.has(String(treeParent(m)))||String(treeParent(m))===String(m.id))&&(!query||explorerContextIds.has(String(m.id)))).sort(sortExplorer);
  // Toujours conserver le tri par type de fiche dans la recherche.
  const explorerTypeOrder=m=>ficheHierarchyRank(m);
@@ -4043,7 +4046,7 @@ function renderExplorerTree(entries,filtered,query,classSel,indSel,formSel){
   const inheritedForms=new Set(ancestorMeds.flatMap(x=>(((x.entry_type==="dci"||x.entry_type==="variant")?explorerBadgeVisible(x,"forms"):true)?medicationForms(x):[]).map(norm)));
   const kids=isGroup(m)||isMolecule(m)?childrenOf(m.id):[];
   const forms=medicationForms(m);
-  const isMatch=filtered.some(x=>x.id===m.id);
+  const isMatch=explorerMatchedIds.has(String(m.id));
   const specialtyPresentations=m.entry_type==="specialite"?specialtyItems(m):[];
   const presentationTitle=p=>explorerPresentationTitle(m,p);
   return `<div class="explore-tree-node ${isGroup(m)?"memo-v173-group":"memo-v173-leaf"} ${kids.length?"memo-v191-branch":""} ${isMolecule(visibleById.get(String(treeParent(m)))||{})&&isSpecialiteFiche(m)?"memo-v191-linked":""} ${isVariantFiche(m)?"explore-tree-variant":isSpecialiteFiche(m)?"explore-tree-specialite":""} ${isGroup(m)||isMolecule(m)?"explore-tree-group":"explore-tree-med"} ${isGroup(m)||isMolecule(m)?(depth===0?"explore-tree-root-group":"explore-tree-subgroup"):""} ${!isMatch?"explore-tree-context":""}" style="--tree-depth:${Math.min(depth,8)};${entityTreeStyle(m)}">
@@ -4108,9 +4111,10 @@ function explorerBuildViewModel(){
  const forms=[...new Set(entries.flatMap(medicationForms))].sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
  const classSel=$("exploreClass"),indSel=$("exploreIndication"),formSel=$("exploreForm");
  const oldClass=classSel.value,oldInd=indSel.value,oldForm=formSel.value;
- classSel.innerHTML='<option value="">Toutes les classes</option>'+classes.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
- indSel.innerHTML='<option value="">Toutes les indications</option>'+indications.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
- formSel.innerHTML='<option value="">Toutes les formes</option>'+forms.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join("");
+ const updateOptions=(el,html)=>{if(el.dataset.memo262Options!==html){el.innerHTML=html;el.dataset.memo262Options=html;}};
+ updateOptions(classSel,'<option value="">Toutes les classes</option>'+classes.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join(""));
+ updateOptions(indSel,'<option value="">Toutes les indications</option>'+indications.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join(""));
+ updateOptions(formSel,'<option value="">Toutes les formes</option>'+forms.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join(""));
  classSel.value=classes.includes(oldClass)?oldClass:"";
  indSel.value=indications.includes(oldInd)?oldInd:"";
  formSel.value=forms.includes(oldForm)?oldForm:"";
@@ -4152,10 +4156,10 @@ function memo243Switch(mode){
 function memo243RenderPaths(){
  const root=$('exploreView'),sidebar=$('exploreSidebarTree'),cards=$('exploreCards');
  const query=norm($('exploreSearch').value.trim());
- const rows=[...new Map([...meds.filter(m=>isPathologyFiche(m)&&!m.deletedAt&&(admin||m.published)),...(admin?[...memo241Drafts.values()]:[])].map(m=>[m.id,m])).values()];
+ const rows=[...new Map([...meds.filter(m=>isPathologyFiche(m)&&memo245Visible(m)),...(admin&&!memo254PublicFilter()?[...memo241Drafts.values()].filter(m=>isPathologyFiche(m)&&memo245Visible(m)):[])].map(m=>[m.id,m])).values()];
  const matches=rows.filter(m=>memo252PathMatch(m,query));
  const cat=m=>String(m.category||'').trim()||'Sans catégorie';
- const cats=[...new Set(matches.map(cat))].sort((a,b)=>a.localeCompare(b,'fr'));
+ const cats=[...new Set(rows.map(cat))].sort((a,b)=>a.localeCompare(b,'fr'));
  if(!cats.includes(memo243Category))memo243Category='';
  root.classList.remove('memo-explore-idle');root.classList.toggle('memo-explore-query',!!query);
  $('memoThemeIntro').classList.add('hidden');
@@ -4170,7 +4174,8 @@ function memo243RenderPaths(){
  const categoryButton=(label,value)=>{const b=button(label,()=>{memo243Category=value;renderExplorer();});b.innerHTML=`<span>${esc(label)}</span>${memoV172Chevron(false)}`;b.setAttribute('aria-pressed',String(memo243Category===value));nav.append(b);};
  categoryButton('Toutes les catégories','');cats.forEach(c=>categoryButton(c,c));
  if(!visible.length){const empty=document.createElement('div');empty.className='memo-explorer-empty-results';empty.textContent='Aucune fiche pathologie correspondante.';cards.append(empty);return;}
- const list=document.createElement('ul');list.className='memo2472-path-list';cards.append(list);visible.forEach(m=>{const row=document.createElement('li');row.className='memo2472-path-item';const name=button(m.name||'Nouvelle fiche',()=>{saveLocalDraft();if(memo241Drafts.has(m.id)){renderEditor(m.id);memo242Preview(m);}else openMedication(m.id);});name.classList.add('memo247-path-name');row.append(name);if(!memo243Category){const meta=document.createElement('div');meta.className='muted memo2472-path-category';meta.textContent=cat(m);row.append(meta);}list.append(row);});
+ const list=document.createElement('ul');list.className='memo2472-path-list';cards.append(list);visible.forEach(m=>{const row=document.createElement('li');row.className='memo2472-path-item';const name=button(m.name||'Nouvelle fiche',()=>{saveLocalDraft();if(admin&&!memo254PublicFilter()&&memo241Drafts.has(m.id)){renderEditor(m.id);memo242Preview(m);}else openMedication(m.id);});name.classList.add('memo247-path-name');row.append(name);if(!memo243Category){const meta=document.createElement('div');meta.className='muted memo2472-path-category';meta.textContent=cat(m);row.append(meta);}list.append(row);});
+ if(query)memoV162Highlight(cards,query);
 }
 function renderExplorer(){
  const path=memo243Mode==='path';
@@ -5245,7 +5250,7 @@ function memo254Render(query,found){
  const count=()=>{$('memo254Count').textContent=memo254Reports.length+' signalement(s) en mémoire — perdus au rechargement.';};count();
  $('memo254Save').disabled=!query;
  $('memo254Save').onclick=()=>{if(!memo254Allowed()||!query)return;const expected=$('memo254Expected').value.trim();if(!expected){$('memo254Expected').focus();return;}memo254Reports.push({ ...memo254Current,expected,recordedAt:new Date().toISOString()});$('memo254Expected').value='';count();};
- $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.1.6',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+ $('memo254Export').onclick=()=>{if(!memo254Allowed()||!memo254Reports.length)return;const url=URL.createObjectURL(new Blob([JSON.stringify({version:'256.2.1',reports:memo254Reports},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='memopharm-diagnostic-recherche.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  $('memo254Clear').onclick=()=>{if(!memo254Allowed())return;if(confirm('Effacer les signalements de cette session ?')){memo254Reports=[];count();}};
 }
 function renderResults(){
