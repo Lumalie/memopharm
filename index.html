@@ -5434,7 +5434,7 @@ function isDocumentationSection(s){
 }
 function ficheSourceContent(m,sections){
  const sources=(sections||[]).filter(s=>s.enabled!==false&&isDocumentationSection(s));
- const entries=sources.map(s=>String(s.content||'').trim()).filter(Boolean);
+ const entries=[...new Set(sources.map(s=>String(s.content||'').trim()).filter(Boolean))];
  const source=String(m.source||'').trim();
  const content=entries.map(raw=>`<div class="documentation-source">${richText(raw)}</div>`).join('');
  const extra=source&&!entries.some(raw=>raw.includes(source))?`<div class="documentation-source"><strong>Source principale :</strong> ${richInline(source)}</div>`:'';
@@ -5844,7 +5844,7 @@ function memo2552OtherNav(m,targetSectionId,preview=false){
   panels.push(['general','Informations générales',general]);const safety=make('safety','Sécurité & interactions');
   for(const rubric of [...general.querySelectorAll(':scope > .memo-v74-rubric')]){if(/^(securite|interactions|contre-indications|precautions|effets-indesirables|grossesse|allaitement)$/.test(rubric.dataset.memo246Section||''))safety.append(rubric);}
   if(advice)general.prepend(advice);
-  if(isMolecule(m)){const links=host.querySelector(':scope > .memo245-links');const resources=$('memo-combined-sources-slot');if(links&&resources){resources.prepend(links);resources.classList.remove('hidden');}}
+  if(isMolecule(m)){const links=host.querySelector(':scope > .memo245-links');const slot=$('memo-combined-sources-slot');if(links||slot?.children.length){const resources=make('sources','Ressources & références');resources.classList.add('memo-molecule-resources');if(links)resources.append(links);if(slot){resources.append(...slot.children);slot.classList.add('hidden');}for(const detail of [...resources.querySelectorAll(':scope > details')]){const summary=detail.querySelector(':scope > summary');if(!summary)continue;const section=document.createElement('section');section.className=detail.className+' memo310-static';const h=document.createElement('h3');h.className='memo310-static-heading';h.innerHTML=detail.classList.contains('memo245-links')?memo356Heading('Pathologies associées'):'Sources et références';section.append(h);for(const child of [...detail.children])if(child!==summary)section.append(child);detail.replaceWith(section);}}}
   if(isMolecule(m)){const related=make('related','Spécialités');const list=publicMeds().filter(x=>isSpecialiteFiche(x)&&String(memo224NavigationMolecule(x)?.id)===String(m.id));for(const x of list){const b=document.createElement('button');b.type='button';b.className='memo2552-related';b.textContent=displayMedName(x);b.onclick=()=>openMedication(x.id);related.append(b);}}
  }
  // Insert before moving the original anchor into a panel.
@@ -10921,5 +10921,14 @@ select:not([multiple]):not([size]),select[size="1"]{background-image:url("data:i
 #detail .memo-v74-rubric-content table th{background:#f1f5f2}#detail .memo-v74-rubric-content table td,#detail .memo-v74-rubric-content table th{border-color:#dce4df}
 </style>
 <style id="memo312">.memo246-path .fiche-breadcrumb.memo-tree-breadcrumb .breadcrumb-current{color:#88466f!important}</style>
-</body></html>
+<style id="memo-molecule-resources-style">
+#detail .memo-molecule-resources{padding-top:12px}
+#detail .memo-molecule-resources .memo310-static{border:0;background:transparent;box-shadow:none;margin:0;padding:0}
+#detail .memo-molecule-resources .memo310-static-heading{color:var(--memo357-ink,#795393)!important}
+#detail .memo-molecule-resources .memo356-icon{width:16px;height:16px;flex:none}
+#detail .memo-molecule-resources .memo-sources-inner{padding:8px 0 0;background:transparent;border:0}
+#detail .memo-molecule-resources .memo-source-group{padding:0;background:transparent;border:0}
+#detail .memo-molecule-resources .memo-source-group h4{color:var(--memo357-ink,#795393)}
+#detail .memo-molecule-resources .memo245-links + .memo-combined-sources{margin-top:12px}
+</style></body></html>
 
