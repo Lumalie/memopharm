@@ -9919,25 +9919,60 @@ async function memoTrashDestroy(m){
  if(error){toast('Suppression définitive partielle : '+error.message);await loadCloudMeds();return}
  await loadCloudMeds();memoTrashRender();toast('Suppression définitive effectuée.');
 }
+const memoBackupTables=['medications','practical_categories','practical_sheets','practical_sheet_categories'];
+let memoBackupBusy=false;
 async function memoExportBackup(){
- if(!requireAdmin())return;
+ if(!requireAdmin()||memoBackupBusy)return;
+ memoBackupBusy=true;
  const btn=$('memoTrashExport');if(btn)btn.disabled=true;
+ const who=currentUser.id;
  try{
-  // Pagination pour ne pas tronquer les sauvegardes lorsque la base dépasse 1000 lignes.
-  const rows=[];const pageSize=500;
-  for(let start=0;;start+=pageSize){
-   const {data,error}=await supabaseClient.from('medications').select('*').order('id').range(start,start+pageSize-1);
-   if(error)throw error;
-   rows.push(...(data||[]));if((data||[]).length<pageSize)break;
+  const payload={format:'memopharm-backup-v2',exported_at:new Date().toISOString()};
+  for(const table of memoBackupTables){
+   const rows=[];const pageSize=500;
+   for(let start=0;;start+=pageSize){
+    let q=supabaseClient.from(table).select('*');
+    q=table==='practical_sheet_categories'?q.order('sheet_id').order('category_id'):q.order('id');
+    const {data,error}=await q.range(start,start+pageSize-1);
+    if(error)throw error;
+    if(!admin||currentUser?.id!==who)throw Error('Session modifiée');
+    rows.push(...(data||[]));if((data||[]).length<pageSize)break;
+   }
+   payload[table]=rows;
   }
-  const payload={format:'memopharm-backup-v1',exported_at:new Date().toISOString(),medications:rows};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
   const link=document.createElement('a');link.href=URL.createObjectURL(blob);
   link.download=`memopharm-sauvegarde-${new Date().toISOString().slice(0,10)}.json`;
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),1500);
-  toast(`Sauvegarde téléchargée : ${rows.length} enregistrement(s), corbeille comprise.`);
+  toast(`Sauvegarde téléchargée : ${payload.medications.length} enregistrement(s) médicaments et ${payload.practical_sheets.length} fiche(s) pratique(s), corbeille comprise.`);
  }catch(e){console.error(e);toast('Export impossible : '+(e.message||'erreur Supabase'))}
- finally{if(btn)btn.disabled=false}
+ finally{memoBackupBusy=false;if(btn)btn.disabled=false}
+}
+async function memoImportBackup(file){
+ if(!requireAdmin()||memoBackupBusy)return;
+ memoBackupBusy=true;const who=currentUser.id;
+ try{
+  const p=JSON.parse(await file.text());
+  if(!p||!['memopharm-backup-v1','memopharm-backup-v2'].includes(p.format))throw Error('Format de sauvegarde non reconnu');
+  const tables=p.format==='memopharm-backup-v1'?['medications']:memoBackupTables;
+  for(const t of tables){
+   if(!Array.isArray(p[t]))throw Error('Table manquante : '+t);
+   const seen=new Set();
+   for(const r of p[t]){
+    if(!r||typeof r!=='object'||Array.isArray(r))throw Error('Enregistrement invalide : '+t);
+    const keys=t==='practical_sheet_categories'?[r.sheet_id,r.category_id]:[r.id];
+    if(keys.some(k=>typeof k!=='string'||!k.trim()))throw Error('Identifiant invalide : '+t);
+    const k=JSON.stringify(keys);if(seen.has(k))throw Error('Identifiant en double : '+t);seen.add(k);
+   }
+  }
+  const clean={format:p.format};for(const t of tables)clean[t]=p[t];
+  if(!confirm('Restaurer les enregistrements absents uniquement ?\n'+tables.map(t=>t+' : '+p[t].length).join('\n')+'\nLes enregistrements existants ne seront pas modifiés. Les statuts publiés et les dates de suppression seront conservés pour les nouveaux enregistrements. Les associations des fiches déjà présentes ne seront pas modifiées.'))return;
+  if(!admin||currentUser?.id!==who)throw Error('Session modifiée');
+  const {data,error}=await supabaseClient.rpc('memo_restore_backup',{p_backup:clean});if(error)throw error;
+  alert('Restauration terminée :\n'+Object.entries(data||{}).map(([t,v])=>t+' : '+v.inserted+' ajouté(s), '+v.skipped+' ignoré(s)').join('\n')+'\nActualise la page pour recharger toutes les vues.');
+  await loadCloudMeds();
+  if(currentView==='trash')memoTrashRender();
+ }catch(e){console.error(e);alert('Restauration impossible : '+(e.message||String(e)))}finally{memoBackupBusy=false}
 }
 async function deleteMed(id){
  if(!requireAdmin())return;
@@ -10143,7 +10178,8 @@ $("memoTrashNav").onclick=()=>{$("headerJsonMenu").open=false;navigateToView("tr
 $("memoTrashExport").onclick=()=>memoExportBackup();
 $("memoTrashSearch").addEventListener("input",memoTrashRender);
 $("exportBtn").onclick=()=>{$("headerJsonMenu").open=false;memoExportBackup()};
-$("importBtn").onclick=()=>{$("headerJsonMenu").open=false;toast("Import JSON désactivé temporairement : nous le relierons à la base avec validation.");};$("importFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const parsed=JSON.parse(await file.text());if(!Array.isArray(parsed)||!parsed.every(m=>m.name&&Array.isArray(m.sections)))throw new Error("Format");if(!confirm("Remplacer les fiches locales par ce fichier ?"))return;toast("Import JSON non disponible dans cette version connectée : aucune donnée modifiée")}catch(err){toast("Fichier JSON non reconnu")}e.target.value=""};
+$("importBtn").onclick=()=>{$("headerJsonMenu").open=false;if(requireAdmin()&&!memoBackupBusy)$("importFile").click()};
+$("importFile").onchange=async e=>{const file=e.target.files[0];e.target.value="";if(file)await memoImportBackup(file)};
 document.addEventListener("visibilitychange",()=>{
  if(document.visibilityState==="hidden"){
   rememberEditorFocus();
