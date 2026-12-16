@@ -4996,8 +4996,23 @@ function prepareFicheRenderSections(m,{pathology=false}={}){
  const resolvePriority=s=>s?resolveSharedSection(m,s):s;
  return {sections,alert:resolvePriority(alert),glance:resolvePriority(glance),advice:resolvePriority(advice),remaining};
 }
+// Les flèches de brouillon ne constituent pas une information.
+function memoPriorityClean(sec){
+ if(!sec||!['alerte-delivrance','conseils-comptoir'].includes(sec.id))return sec;
+ const content=String(sec.content||'').split('\n').filter(line=>!/^\s*↗\s*$/.test(line)).join('\n');
+ return {...sec,content};
+}
+function memoPriorityVisible(sec){
+ if(!sec)return false;
+ if(!['alerte-delivrance','conseils-comptoir'].includes(sec.id))return !!String(sec.content||'').trim();
+ const clean=memoPriorityClean(sec);
+ if(clean.type==='table')return explorerSectionHasContent(clean);
+ const plain=richInline(clean.content).replace(/<[^>]*>/g,'').replace(/&nbsp;|&#160;/gi,'').replace(/[\s\u200b\ufeff↗•●◦▪*_#-]/g,'');
+ return !!plain;
+}
 function renderMedicationPriorityCard(sec,cls,target=null){
- return sec&&String(sec.content||"").trim()?`<div class="${cls}">${renderPrioritySection(sec,target)}${memo255Origin(sec)}</div>`:"";
+ sec=memoPriorityClean(sec);
+ return memoPriorityVisible(sec)?`<div class="${cls}">${renderPrioritySection(sec,target)}${memo255Origin(sec)}</div>`:"";
 }
 
 function memo256PreviewHeader(m){
@@ -5812,7 +5827,7 @@ function memo357Ink(m){return isPathologyFiche(m)?'#88466f':isMolecule(m)?'#7953
 MEMO357_ICONS["contre-indications"]="<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"memo356-icon\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M4.929 4.929 19.07 19.071\"/></svg>";
 function memo356Heading(title){const t=String(title||"Information");const plain=t.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D]+\s*/u,'');const k=plain.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'").toLowerCase().trim();if(k==="en un coup d'oeil"||k==="en un coup d’œil"||k==="en un coup d'œil")return '👀 '+esc(plain);if(MEMO357_ICONS[k])return MEMO357_ICONS[k]+esc(plain);const key=Object.keys(MEMO356_ICONS).find(k=>t.startsWith(k));if(!key)return esc(t);return `<svg class="memo356-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MEMO356_ICONS[key]}</svg>${esc(t.slice(key.length).trim())}`;}
 function memo246Rubric(sec,target=null,path=false){return `<details class="memo-v74-rubric" data-memo246-section="${esc(sec.id)}" open><summary><span class="memo357-heading">${memo356Heading(path?memo246Title(sec):sec.title||'Information')}</span><span class="memo-v74-chevron" aria-hidden="true"></span></summary><div class="memo-v74-rubric-content">${renderSection(sec,target)}</div></details>`;}
-function memo246Priority(sec,cls){if(!sec)return '';const title=memo246Title(sec);const body=renderPrioritySection({...sec,title});return `<div class="${cls} memo246-priority" data-memo246-section="${esc(sec.id)}">${sec.id==='coup-oeil'&&body.includes('<h3>')?'':`<h3>${esc(title)}</h3>`}${body}</div>`;}
+function memo246Priority(sec,cls){sec=memoPriorityClean(sec);if(!memoPriorityVisible(sec))return '';const title=memo246Title(sec);const body=renderPrioritySection({...sec,title});return `<div class="${cls} memo246-priority" data-memo246-section="${esc(sec.id)}">${sec.id==='coup-oeil'&&body.includes('<h3>')?'':`<h3>${esc(title)}</h3>`}${body}</div>`;}
 function memo245Links(m){const targets=isPathologyFiche(m)?memo245Candidates().filter(x=>memo245Ids(m).includes(String(x.id))):meds.filter(x=>isPathologyFiche(x)&&memo245Visible(x)&&memo245Ids(x).includes(String(m.id)));if(!targets.length)return '';return `<details class="memo-v74-rubric memo245-links" open><summary><span class="memo357-heading">${memo356Heading(isPathologyFiche(m)?'Fiches thérapeutiques associées':'Pathologies associées')}</span><span class="memo-v74-chevron"></span></summary><div class="memo-v74-rubric-content"><p class="muted">Liens documentaires, sans recommandation automatique de traitement.</p><div class="memo246-related-grid">${targets.map(x=>{const kind=isPathologyFiche(x)?'path':isGroup(x)?'group':isMolecule(x)?'molecule':'specialty';const labels={path:'Fiche pathologie',group:'Fiche groupe',molecule:'Fiche molécule / association',specialty:'Fiche spécialité'};return `<a class="memo246-related ${kind}" href="?fiche=${encodeURIComponent(x.id)}" data-v190-fiche="${esc(x.id)}" title="${esc(labels[kind])}" aria-label="${esc(x.name)} — ${esc(labels[kind])}"><span aria-hidden="true">${kind==='path'?'<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2v2"/><path d="M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></svg>':kind==='group'?'<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>':'<svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>'}</span><span><strong>${esc(x.name)}</strong></span><span aria-hidden="true">›</span></a>`;}).join('')}</div></div></details>`;}
 function memo242Preview(m,saved=false,targetSectionId=null){
  const root=$('detail'),editor=$('editor'),slot=$('memo-combined-sources-slot');
@@ -6039,7 +6054,7 @@ function renderDetail(targetSectionId=null,targetPresentationIndex=null,targetDo
    // Toutes les rubriques actives propres à la présentation sont visibles,
    // y compris les trois encarts prioritaires lorsque l'éditeur les active.
    const priorityIds=new Set(["alerte-delivrance","coup-oeil","conseils-comptoir"]);
-   const prioritySections=childSections.filter(x=>priorityIds.has(x.id));
+   const prioritySections=childSections.filter(x=>priorityIds.has(x.id)&&memoPriorityVisible(x)).map(memoPriorityClean);
    const specificSections=childSections.filter(x=>!priorityIds.has(x.id)&&x.id!=="sources");
    const presentationHtml=(child.presentations||[]).length?renderPresentations(child,null,null):"";
    const priorityHtml=prioritySections.map(x=>{
@@ -9401,6 +9416,7 @@ function memoEditorVisibleSections(m){
  return sections.map((section,i)=>keep.has(i)?sectionEditor(section,i).replace('<label style="margin-top:8px">Contenu</label>',memo255InheritanceOptions(m,section)+'<label style="margin-top:8px">Contenu</label>'):"").join("");
 }
 function memoDraftTemplate(sec){
+ if(['alerte-delivrance','conseils-comptoir'].includes(sec.id))return memoPriorityClean(sec).content;
  const raw=/securite|interactions/.test(sec.id||'')?memoRemoveOldSafety(sec.content):String(sec.content||'');
  if(raw.trim()||sec.type==='table'||/^(sources|variant-meta|coup-oeil|variant-coup-oeil)$/.test(sec.id||''))return raw;
  const title=String(sec.title||'');
